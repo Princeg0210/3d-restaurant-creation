@@ -132,6 +132,7 @@ export class MoodController {
       fogFar: this.state.fogFar,
       lamp: this.state.lamp,
       pools: this.state.pools,
+      ambient: this.state.ambient,
     };
     this.to = p;
     this.t = 0;
@@ -174,7 +175,9 @@ export class MoodController {
     state.fogFar = mix(from.fogFar, to.fogFar);
     state.lamp = mix(from.lamp, to.lamp);
     state.pools = mix(from.pools, to.pools);
-    state.ambient = mix(from.ambient, to.ambient);
+    // guard the snapshot: a missing key must never poison the state with NaN
+    const safe = (v, fallback) => (Number.isFinite(v) ? v : fallback);
+    state.ambient = mix(safe(from.ambient, to.ambient), to.ambient);
   }
 
   apply() {

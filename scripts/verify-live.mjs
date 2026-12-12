@@ -70,6 +70,18 @@ for (const vp of [{ name: 'desktop', width: 1600, height: 900 }, { name: 'phone'
     await new Promise((r) => setTimeout(r, 300));
     await page.screenshot({ path: OUT + '/live-booked.png' });
   }
+  // mood buttons must repaint, not black the screen out
+  const moodMeans = {};
+  for (const mood of ['day', 'night', 'sunset']) {
+    await page.evaluate((m) => {
+      const btn = [...document.querySelectorAll('.moods button')].find((b) => b.dataset.mood === m);
+      btn.click();
+    }, mood);
+    await new Promise((r) => setTimeout(r, 1600));
+    const f = OUT + '/live-mood-' + mood + '-' + vp.name + '.png';
+    await page.screenshot({ path: f });
+    moodMeans[mood] = analyse(f).mean;
+  }
   const ui = await page.evaluate(() => {
     window.app.seat('T3');
     const bar = document.querySelector('.seatbar');
@@ -79,11 +91,11 @@ for (const vp of [{ name: 'desktop', width: 1600, height: 900 }, { name: 'phone'
     sheet.classList.remove('visible');
     return { seatbar: bar.classList.contains('visible'), sheetOpen: open };
   });
-  runs.push({ viewport: vp.name, url: URL, readyMs, introVisible, stats, info, ui, errors, failed });
+  runs.push({ viewport: vp.name, url: URL, readyMs, introVisible, moodMeans, stats, info, ui, errors, failed });
   await page.close();
 }
 await browser.close();
 console.log(JSON.stringify(runs, null, 2));
-const bad = runs.filter((r) => r.errors.length || r.failed.length || r.stats.colours < 40 || r.stats.sd < 6 || !r.ui.sheetOpen || !r.introVisible);
+const bad = runs.filter((r) => r.errors.length || r.failed.length || r.stats.colours < 40 || r.stats.sd < 6 || !r.ui.sheetOpen || !r.introVisible || ['day', 'night', 'sunset'].some((m) => !(r.moodMeans[m] > 40)));
 if (bad.length) { console.error('FAIL: ' + bad.map((b) => b.viewport).join(', ')); process.exit(1); }
 console.log('OK: live build renders on desktop and phone, no console or network errors');
