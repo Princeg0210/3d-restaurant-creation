@@ -20,6 +20,7 @@ export class Picker {
     this.pointer = new THREE.Vector2();
     this.hoverTimer = 0;
     this.hovered = null;
+    this.hasPointer = false; // no hover raycast until the pointer has actually moved
 
     this.downX = 0;
     this.downY = 0;
@@ -40,6 +41,7 @@ export class Picker {
     });
     dom.addEventListener('pointermove', (e) => {
       this.setPointer(e);
+      this.hasPointer = true;
       if (this.tooltip) {
         this.tooltip.style.left = e.clientX + 16 + 'px';
         this.tooltip.style.top = e.clientY + 12 + 'px';
@@ -77,6 +79,7 @@ export class Picker {
   }
 
   update(dt) {
+    if (!this.hasPointer) return;
     this.hoverTimer += dt;
     if (this.hoverTimer < 0.08) return;
     this.hoverTimer = 0;
