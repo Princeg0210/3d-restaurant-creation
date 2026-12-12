@@ -3,6 +3,7 @@ import './styles.css';
 import { buildWorld } from './scene/world.js';
 import { MoodController } from './scene/lighting.js';
 import { animateSea } from './scene/terrace.js';
+import { animatePool } from './scene/pool.js';
 import { Walker } from './controls/walker.js';
 import { Intro } from './controls/intro.js';
 import { Picker } from './interaction/picker.js';
@@ -128,6 +129,7 @@ function loop() {
   moods.update(dt, walker.position);
   picker.update(dt);
   animateSea(world, t);
+  animatePool(world.pool, t);
   sunDir.copy(moods.sun.position).normalize();
   postfx.render(dt, sunDir);
   frames++;
@@ -158,6 +160,7 @@ window.app = {
     walker.update(dt);
     moods.update(dt, walker.position);
     picker.update(dt);
+    animatePool(world.pool, dt);
     sunDir.copy(moods.sun.position).normalize();
     postfx.render(dt, sunDir);
     frames++;

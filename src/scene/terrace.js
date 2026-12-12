@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { HALL, TERRACE, BEACH, SEA } from '../data/layout.js';
 import { flagstoneTexture, sandTexture, rippleTexture, woodTexture } from './textures.js';
+import { POOL } from './pool.js';
 
 /** Terrace deck, railing, beach strip and the sea. */
 export function createTerrace(scene) {
@@ -8,16 +9,27 @@ export function createTerrace(scene) {
   group.name = 'terrace';
   const colliders = [];
 
-  // terrace deck
+  // terrace deck, built in four pieces so the plunge pool has a real opening
   const deckMat = new THREE.MeshStandardMaterial({ map: flagstoneTexture(10), roughness: 0.85 });
-  const deck = new THREE.Mesh(
-    new THREE.PlaneGeometry(TERRACE.maxX - TERRACE.minX, TERRACE.maxZ - TERRACE.minZ),
-    deckMat
-  );
-  deck.rotation.x = -Math.PI / 2;
-  deck.position.set(0, -0.02, (TERRACE.minZ + TERRACE.maxZ) / 2);
-  deck.receiveShadow = true;
-  group.add(deck);
+  const deckPieces = [
+    { x0: TERRACE.minX, x1: POOL.minX, z0: TERRACE.minZ, z1: TERRACE.maxZ },
+    { x0: POOL.maxX, x1: TERRACE.maxX, z0: TERRACE.minZ, z1: TERRACE.maxZ },
+    { x0: POOL.minX, x1: POOL.maxX, z0: TERRACE.minZ, z1: POOL.minZ },
+    { x0: POOL.minX, x1: POOL.maxX, z0: POOL.maxZ, z1: TERRACE.maxZ },
+  ];
+  let deck = null;
+  for (const p of deckPieces) {
+    const w = p.x1 - p.x0;
+    const d = p.z1 - p.z0;
+    if (w <= 0 || d <= 0) continue;
+    const piece = new THREE.Mesh(new THREE.PlaneGeometry(w, d), deckMat);
+    piece.rotation.x = -Math.PI / 2;
+    piece.position.set((p.x0 + p.x1) / 2, -0.02, (p.z0 + p.z1) / 2);
+    piece.receiveShadow = true;
+    if (!deck) deck = piece;
+    group.add(piece);
+  }
+  deck.name = 'deck';
 
   // beach strip
   const sand = new THREE.Mesh(
