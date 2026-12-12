@@ -55,6 +55,15 @@ function selectTable(table) {
   seatBar.show(table);
 }
 
+// touch devices get touch instructions instead of WASD
+const hintEl = document.querySelector('.hint');
+if (hintEl && (('ontouchstart' in window) || navigator.maxTouchPoints > 0)) {
+  hintEl.innerHTML =
+    '<span><b>Drag</b> to look</span>' +
+    '<span><b>Tap the floor</b> to walk there</span>' +
+    '<span><b>Tap a table</b> to book it</span>';
+}
+
 // mood switch
 const moodButtons = [...document.querySelectorAll('.moods button')];
 function setMood(name) {

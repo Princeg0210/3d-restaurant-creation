@@ -430,6 +430,16 @@ html, body {
 }
 .loading.hidden { opacity: 0; pointer-events: none; }
 
+@media (max-width: 620px) {
+  .topbar { flex-wrap: wrap; gap: 10px 8px; padding: 12px 14px; }
+  .brand { margin-right: 0; flex: 1 1 100%; }
+  .brand-name { font-size: 16px; letter-spacing: 0.1em; }
+  .brand-sub { display: none; }
+  .moods { flex: 1 1 auto; }
+  .moods button { padding: 8px 11px; font-size: 10.5px; letter-spacing: 0.06em; }
+  .plan-btn { padding: 9px 13px; font-size: 10.5px; letter-spacing: 0.06em; }
+}
+
 @media (max-width: 860px) {
   .seatbar { min-width: auto; width: calc(100vw - 32px); flex-wrap: wrap; bottom: 24px; }
   .seatbar-spend { align-items: flex-start; }

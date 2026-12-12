@@ -18,7 +18,15 @@ see [CREDITS.md](CREDITS.md).
 npm install
 npm run dev      # http://127.0.0.1:5173
 npm run build    # production build in dist/
+npm run deploy   # build and publish dist/ to the gh-pages branch
 ```
+
+Live site: https://princeg0210.github.io/3d-restaurant-creation/
+
+GitHub Pages serves the `gh-pages` branch, so the built site is published with
+`npm run deploy` rather than by the source push. The build uses
+`base: '/3d-restaurant-creation/'` (see `vite.config.js`) so assets resolve under
+the project path.
 
 ## Controls
 
