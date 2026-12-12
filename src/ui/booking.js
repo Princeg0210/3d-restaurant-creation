@@ -42,7 +42,7 @@ function buildICS(booking) {
     'DTSTART:' + fmtICS(start),
     'DTEND:' + fmtICS(end),
     'SUMMARY:Table ' + booking.tableId + ' at The Terrace',
-    'DESCRIPTION:Reference ' + booking.reference + ' - ' + booking.guests + ' guests - minimum spend ' + booking.minSpend,
+    'DESCRIPTION:Reference ' + booking.reference + ' - ' + booking.guests + ' guests - Table ' + booking.tableId + (booking.seat ? ' seat ' + booking.seat : '') + ' - minimum spend ' + booking.minSpend,
     'LOCATION:The Terrace, Seaside Promenade',
     'END:VEVENT',
     'END:VCALENDAR',
@@ -211,7 +211,8 @@ export class BookingSheet {
       weekday: 'short', day: 'numeric', month: 'long',
     });
     this.ticket.querySelector('.ticket-line').textContent =
-      booking.guests + ' guests · ' + pretty + ' · ' + booking.time + ' · Table ' + booking.tableId;
+      booking.guests + ' guests · ' + pretty + ' · ' + booking.time + ' · Table ' + booking.tableId +
+      (booking.seat ? ' · Seat ' + booking.seat : '');
     this.ticket.querySelector('.ticket-ref').textContent = 'Reference ' + booking.reference;
     this.ticket.querySelector('.ticket-ics').href = buildICS(booking);
     this.lastBooking = booking;
