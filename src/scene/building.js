@@ -159,34 +159,34 @@ export function createBuilding(scene) {
   // ---- entrance canopy + name board (street side)
   const canopyMat = new THREE.MeshStandardMaterial({ map: woodTex, color: '#5a3d2b', roughness: 0.65 });
   const canopy = new THREE.Mesh(new THREE.BoxGeometry(6, 0.22, 2.6), canopyMat);
-  canopy.position.set(0, 2.9, HALL.minZ - 1.4);
+  canopy.position.set(0, 2.78, HALL.minZ - 1.4);
   canopy.castShadow = true;
   group.add(canopy);
   const stripMat = new THREE.MeshStandardMaterial({ color: '#fff0cf', emissive: new THREE.Color('#ffcf8a'), emissiveIntensity: 1.2 });
   lampMaterials.push(stripMat);
   const strip = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.06, 0.1), stripMat);
-  strip.position.set(0, 2.77, HALL.minZ - 0.25);
+  strip.position.set(0, 2.65, HALL.minZ - 0.25);
   group.add(strip);
   const soffit = new THREE.Mesh(
     new THREE.PlaneGeometry(5.9, 2.5),
     new THREE.MeshStandardMaterial({ color: '#cbb28c', roughness: 0.9 })
   );
   soffit.rotation.x = Math.PI / 2;
-  soffit.position.set(0, 2.78, HALL.minZ - 1.4);
+  soffit.position.set(0, 2.66, HALL.minZ - 1.4);
   group.add(soffit);
   for (const x of [-2.7, 2.7]) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.9, 0.16), canopyMat);
-    post.position.set(x, 1.45, HALL.minZ - 2.5);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.78, 0.16), canopyMat);
+    post.position.set(x, 1.39, HALL.minZ - 2.5);
     post.castShadow = true;
     group.add(post);
     colliders.push({ minX: x - 0.14, maxX: x + 0.14, minZ: HALL.minZ - 2.64, maxZ: HALL.minZ - 2.36 });
   }
 
   const board = new THREE.Mesh(
-    new THREE.PlaneGeometry(5.0, 1.2),
+    new THREE.PlaneGeometry(5.0, 1.1),
     new THREE.MeshStandardMaterial({ map: signTexture('The Terrace'), roughness: 0.55 })
   );
-  board.position.set(0, 3.62, HALL.minZ - t - 0.02);
+  board.position.set(0, 3.68, HALL.minZ - t - 0.02);
   board.rotation.y = Math.PI;
   group.add(board);
 
@@ -300,7 +300,7 @@ export function createBuilding(scene) {
   // ---- promenade and street lamps outside the entrance
   const promenade = new THREE.Mesh(
     new THREE.PlaneGeometry(30, 5.4),
-    new THREE.MeshStandardMaterial({ color: '#9a938a', roughness: 0.92 })
+    new THREE.MeshStandardMaterial({ color: '#8a8478', roughness: 0.92 })
   );
   promenade.rotation.x = -Math.PI / 2;
   promenade.position.set(0, 0.01, HALL.minZ - 2.9);
@@ -308,15 +308,15 @@ export function createBuilding(scene) {
   group.add(promenade);
 
   const road = new THREE.Mesh(
-    new THREE.PlaneGeometry(60, 7),
-    new THREE.MeshStandardMaterial({ color: '#4a4a4c', roughness: 0.95 })
+    new THREE.PlaneGeometry(120, 7),
+    new THREE.MeshStandardMaterial({ color: '#5c5c60', roughness: 0.95 })
   );
   road.rotation.x = -Math.PI / 2;
   road.position.set(0, 0.005, HALL.minZ - 9.5);
   road.receiveShadow = true;
   group.add(road);
   const kerb = new THREE.Mesh(
-    new THREE.BoxGeometry(60, 0.14, 0.3),
+    new THREE.BoxGeometry(120, 0.14, 0.3),
     new THREE.MeshStandardMaterial({ color: '#b4ada2', roughness: 0.9 })
   );
   kerb.position.set(0, 0.07, HALL.minZ - 5.9);

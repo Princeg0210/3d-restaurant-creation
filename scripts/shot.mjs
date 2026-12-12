@@ -9,7 +9,7 @@ const want = process.argv.slice(2);
 fs.mkdirSync(OUT, { recursive: true });
 
 const SHOTS = {
-  entrance:   { name: '01-entrance-day', mood: 'day', view: [0, -15.5, Math.PI, 0.07] },
+  entrance:   { name: '01-entrance-day', mood: 'day', view: [0, -16.0, Math.PI, 0.05] },
   hallDay:    { name: '02-hall-day', mood: 'day', view: [0.5, -6.0, Math.PI, -0.08] },
   hallSunset: { name: '03-hall-sunset', mood: 'sunset', view: [0.5, -6.0, Math.PI, -0.08] },
   night:      { name: '04-hall-night', mood: 'night', view: [2.0, 3.0, Math.PI * 0.92, -0.02] },
@@ -18,6 +18,7 @@ const SHOTS = {
   booking:    { name: '07-booking-sheet', mood: 'sunset', view: [1.0, 2.6, Math.PI, -0.06], book: 'H2' },
   terrace:    { name: '08-terrace-day', mood: 'day', view: [1.0, 8.6, Math.PI, -0.02] },
   bar:        { name: '09-bar-night', mood: 'night', view: [-8.5, -1.5, Math.PI * 0.5, 0.0] },
+  street:     { name: '11-street-day', mood: 'day', view: [0.5, -13.0, 0, 0.08] },
   confirmed:  { name: '10-confirmation', mood: 'sunset', view: [1.0, 2.6, Math.PI, -0.06], confirm: 'H2' },
 };
 
