@@ -4,14 +4,19 @@ import { buildWorld } from './scene/world.js';
 import { MoodController } from './scene/lighting.js';
 import { animateSea } from './scene/terrace.js';
 import { Walker } from './controls/walker.js';
+import { Intro } from './controls/intro.js';
 import { Picker } from './interaction/picker.js';
 import { SeatBar } from './ui/seatBar.js';
 import { BookingSheet } from './ui/booking.js';
 import { FloorPlan } from './ui/floorPlan.js';
 import { tableById } from './data/tables.js';
+import { PostFx, parseFxFlags } from './postfx/composer.js';
 
 const container = document.getElementById('scene');
 const loadingEl = document.getElementById('loading');
+const hintEl = document.querySelector('.hint');
+
+const fxFlags = parseFxFlags();
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -30,6 +35,8 @@ const world = buildWorld(scene);
 const moods = new MoodController(scene, renderer, world);
 const walker = new Walker(camera, renderer.domElement, world.colliders);
 walker.syncCamera();
+
+const postfx = new PostFx({ renderer, scene, camera, flags: fxFlags });
 
 const booking = new BookingSheet({ onClose: () => {} });
 
@@ -52,11 +59,23 @@ const picker = new Picker({
 });
 
 function selectTable(table) {
+  if (intro && intro.active) return;
   seatBar.show(table);
 }
 
+// scroll to step inside: street view -> through the door -> walker takes over
+const intro = new Intro({
+  camera,
+  walker,
+  overlay: document.getElementById('intro'),
+  autoStart: new URLSearchParams(location.search).get('intro') !== '0',
+  onDone: () => {
+    if (hintEl) hintEl.classList.add('ready');
+  },
+});
+if (intro.active && hintEl) hintEl.classList.remove('ready');
+
 // touch devices get touch instructions instead of WASD
-const hintEl = document.querySelector('.hint');
 if (hintEl && (('ontouchstart' in window) || navigator.maxTouchPoints > 0)) {
   hintEl.innerHTML =
     '<span><b>Drag</b> to look</span>' +
@@ -68,6 +87,7 @@ if (hintEl && (('ontouchstart' in window) || navigator.maxTouchPoints > 0)) {
 const moodButtons = [...document.querySelectorAll('.moods button')];
 function setMood(name) {
   moods.setMood(name);
+  postfx.setMood(name);
   moodButtons.forEach((b) => b.classList.toggle('on', b.dataset.mood === name));
 }
 moodButtons.forEach((b) => b.addEventListener('click', () => setMood(b.dataset.mood)));
@@ -76,24 +96,30 @@ document.getElementById('planBtn').addEventListener('click', () => plan.open());
 
 // resize
 function onResize() {
-  camera.aspect = window.innerWidth / window.innerHeight;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(w, h);
+  postfx.setSize(w, h);
 }
 window.addEventListener('resize', onResize);
 
 // loop
 const clock = new THREE.Clock();
+const sunDir = new THREE.Vector3();
 let frames = 0;
 let firstFrameDone = false;
 function loop() {
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
+  if (intro.active) intro.update(dt);
   walker.update(dt);
   moods.update(dt, walker.position);
   picker.update(dt);
   animateSea(world, t);
-  renderer.render(scene, camera);
+  sunDir.copy(moods.sun.position).normalize();
+  postfx.render(dt, sunDir);
   frames++;
   if (!firstFrameDone) {
     firstFrameDone = true;
@@ -104,16 +130,25 @@ function loop() {
 renderer.setAnimationLoop(loop);
 
 /**
- * Debug / test hooks (used by the headless screenshot script).
+ * Debug / test hooks (used by the headless screenshot scripts).
  */
 window.app = {
   setPreset: (name) => setMood(name),
-  setPresetNow: (name) => { moods.setMood(name, true); moodButtons.forEach((b) => b.classList.toggle('on', b.dataset.mood === name)); },
-  freeze: () => { renderer.setAnimationLoop(null); renderer.render(scene, camera); },
+  setPresetNow: (name) => { moods.setMood(name, true); postfx.setMood(name, true); moodButtons.forEach((b) => b.classList.toggle('on', b.dataset.mood === name)); },
+  skip: () => { intro.finish(); },
+  intro,
+  introProgress: (p) => { intro.setProgress(p); renderer.render(scene, camera); },
+  fx: postfx,
+  flags: postfx.flags,
+  setFlags: (patch) => postfx.setFlags(patch),
+  freeze: () => { renderer.setAnimationLoop(null); postfx.render(0.016, sunDir); },
   resume: () => renderer.setAnimationLoop(loop),
-  renderOnce: () => renderer.render(scene, camera),
+  renderOnce: () => postfx.render(0.016, sunDir),
   mood: () => moods.mood,
-  view: (x, z, yaw, pitch = -0.04) => walker.teleport(x, z, yaw, pitch),
+  view: (x, z, yaw, pitch = -0.04) => {
+    if (intro.active) intro.finish();
+    walker.teleport(x, z, yaw, pitch);
+  },
   seat: (id) => { const t = tableById(id); if (t) { selectTable(t); return t.id; } return null; },
   plan: () => plan.open(),
   book: (id) => { const t = tableById(id); if (t) booking.open(t); },

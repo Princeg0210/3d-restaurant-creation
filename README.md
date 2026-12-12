@@ -64,3 +64,23 @@ src/
 First working version. See the notes in the project history for what is still to come
 against the 14-step recreation prompt (post-processing grade, scroll-to-enter camera path,
 street and neighbours, pool and waterfall, loader poster, headless screenshot suite).
+
+## Scene pass 2: street, scroll-to-enter, post-processing
+
+- `src/scene/street.js` builds the street as a place: paved promenade with palms,
+  lamps, bollards and planters, a kerb and road with a zebra crossing on the
+  entrance axis, a far pavement with parked cars, eight shopfronts (cafes,
+  bakery, chemist, books, ice cream, surf shop, bar, tailor) with striped
+  awnings and signs, beach umbrellas and loungers, and two staggered rows of
+  hotel towers set back so the skyline keeps sky between the buildings.
+- `src/controls/intro.js` is the scroll-to-enter camera: the page opens across
+  the road looking at the entrance board, and scrolling, swiping up, pressing
+  down/space or clicking Step inside walks a keyframed path up the promenade,
+  under the canopy and into the hall, then hands the same position to the
+  first-person walker. `?intro=0` skips it, `window.app.skip()` is the test hook.
+- `src/postfx/` is the post chain: bloom (threshold 1.85), screen-space sun
+  shafts that drop from 40 to 10 steps when the sun leaves the view, ACES tone
+  map, then a grade pass with a 17x17x17 LUT per mood (`src/postfx/lut.js`,
+  generated in code), split toning, S-curve, vibrance, vignette, grain and an
+  unsharp mask. Flags for comparison: `?grade=0 ?film=0 ?sharp=0 ?bloom=0
+  ?shafts=0 ?fx=0`.

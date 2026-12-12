@@ -2,24 +2,57 @@ import * as THREE from 'three';
 import { HALL, BEACH } from '../data/layout.js';
 
 /**
- * The street side: hotel towers with lit windows, cafés with striped awnings,
- * palms along the promenade, loungers on the sand.
- * Everything is procedural and either instanced or merged to keep draw calls low.
+ * The street side, read as a place rather than a wall of windows:
+ *
+ *   z = -8.2  ... restaurant back wall / entrance canopy
+ *   z = -13.6 ... promenade paving (palms, lamps, bollards, planters)
+ *   z = -14.0 ... kerb, then the road with a zebra crossing at the entrance
+ *   z = -21.0 ... far pavement, parked cars
+ *   z = -22.8 ... a row of low shopfronts (cafes, bakery, chemist, books)
+ *   z = -34 .. -72 ... hotel towers behind, set back and varied in height
+ *
+ * Everything is procedural: canvas facades and awnings, instanced palms,
+ * lamps, bollards, umbrellas. Repeated objects are instanced and the shop row
+ * shares materials, so the whole street stays inside a small draw-call budget.
  */
 
-function facadeTexture(seed = 1) {
+const PROMENADE_Z = HALL.minZ - 4.4; // -12.4
+const ROAD_Z = HALL.minZ - 9.4; // -17.4
+const FAR_PAVE_Z = HALL.minZ - 13.4; // -21.4
+const SHOP_FRONT_Z = HALL.minZ - 15.0; // -23.0
+
+// ---------------------------------------------------------------- textures
+
+function facadeTexture(seed) {
   const c = document.createElement('canvas');
-  c.width = 256; c.height = 512;
+  c.width = 256;
+  c.height = 512;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#2b2b30';
+  const base = ['#8f8d92', '#9a948b', '#867f86', '#a29a90'][seed % 4];
+  ctx.fillStyle = base;
   ctx.fillRect(0, 0, 256, 512);
-  const cols = 6, rows = 14;
-  const cw = 256 / cols, ch = 512 / rows;
+
+  const cols = 6;
+  const rows = 16;
+  const cw = 256 / cols;
+  const ch = 512 / rows;
   for (let r = 0; r < rows; r++) {
+    // every fourth floor gets a balcony band instead of a full window row
+    if (r % 4 === 3) {
+      ctx.fillStyle = 'rgba(255,255,255,0.10)';
+      ctx.fillRect(0, r * ch + ch * 0.1, 256, ch * 0.16);
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
+      ctx.fillRect(0, r * ch + ch * 0.72, 256, ch * 0.1);
+    }
     for (let k = 0; k < cols; k++) {
-      const lit = ((r * 7 + k * 13 + seed * 5) % 5) > 1;
-      ctx.fillStyle = lit ? (seed % 2 ? '#ffcf8e' : '#ffe0ad') : '#3a3a42';
-      ctx.fillRect(k * cw + cw * 0.18, r * ch + ch * 0.22, cw * 0.64, ch * 0.5);
+      const lit = ((r * 7 + k * 13 + seed * 5) % 7) > 2;
+      const warm = (r * 3 + k + seed) % 3 === 0;
+      ctx.fillStyle = lit ? (warm ? '#ffd9a2' : '#ffe9c4') : '#3c3f47';
+      ctx.fillRect(k * cw + cw * 0.2, r * ch + ch * 0.24, cw * 0.58, ch * 0.42);
+      if (lit) {
+        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+        ctx.fillRect(k * cw + cw * 0.2, r * ch + ch * 0.5, cw * 0.58, ch * 0.04);
+      }
     }
   }
   const t = new THREE.CanvasTexture(c);
@@ -30,7 +63,8 @@ function facadeTexture(seed = 1) {
 
 function awningTexture(colourA, colourB) {
   const c = document.createElement('canvas');
-  c.width = 128; c.height = 64;
+  c.width = 128;
+  c.height = 64;
   const ctx = c.getContext('2d');
   for (let i = 0; i < 8; i++) {
     ctx.fillStyle = i % 2 ? colourA : colourB;
@@ -41,147 +75,406 @@ function awningTexture(colourA, colourB) {
   return t;
 }
 
+function signTexture(text, bg = '#241a12', fg = '#e8cf9c') {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 512, 128);
+  ctx.fillStyle = fg;
+  ctx.font = '600 58px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 256, 68);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function pavingTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#9c968a';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 4; y++) {
+    for (let x = 0; x < 4; x++) {
+      const v = 0.9 + ((x * 7 + y * 5) % 5) * 0.03;
+      ctx.fillStyle = `rgba(255,255,255,${(v - 0.9) * 0.6})`;
+      ctx.fillRect(x * 64 + 1, y * 64 + 1, 62, 62);
+    }
+  }
+  ctx.strokeStyle = 'rgba(60,54,46,0.35)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i <= 4; i++) {
+    ctx.beginPath(); ctx.moveTo(i * 64, 0); ctx.lineTo(i * 64, 256); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i * 64); ctx.lineTo(256, i * 64); ctx.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+// ---------------------------------------------------------------- helpers
+
+function instanced(geo, mat, items, { shadow = true } = {}) {
+  const mesh = new THREE.InstancedMesh(geo, mat, items.length);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const s = new THREE.Vector3();
+  const p = new THREE.Vector3();
+  items.forEach((it, i) => {
+    e.set(it.rx || 0, it.ry || 0, it.rz || 0);
+    q.setFromEuler(e);
+    s.set(it.sx ?? 1, it.sy ?? 1, it.sz ?? 1);
+    p.set(it.x, it.y, it.z);
+    m.compose(p, q, s);
+    mesh.setMatrixAt(i, m);
+    if (it.colour) mesh.setColorAt(i, it.colour);
+  });
+  mesh.castShadow = shadow;
+  mesh.receiveShadow = true;
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  return mesh;
+}
+
+function palm(group, colliders, x, z, scale = 1, seed = 0) {
+  const trunkMat = palmTrunkMat;
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09 * scale, 0.17 * scale, 4.8 * scale, 7), trunkMat);
+  trunk.position.set(x, 2.4 * scale, z);
+  trunk.rotation.z = 0.04 * Math.sin(seed);
+  trunk.castShadow = true;
+  group.add(trunk);
+
+  const crown = new THREE.Group();
+  crown.position.set(x, 4.8 * scale, z);
+  for (let i = 0; i < 7; i++) {
+    const frond = new THREE.Mesh(new THREE.ConeGeometry(0.55 * scale, 2.5 * scale, 5, 1, true), palmFrondMat);
+    const a = (i / 7) * Math.PI * 2 + seed;
+    frond.position.set(Math.cos(a) * 0.75 * scale, 0.1, Math.sin(a) * 0.75 * scale);
+    frond.rotation.z = Math.PI / 2 - 0.55;
+    frond.rotation.y = -a;
+    frond.castShadow = true;
+    crown.add(frond);
+  }
+  const nuts = new THREE.Mesh(new THREE.SphereGeometry(0.16 * scale, 8, 6), palmTrunkMat);
+  nuts.position.y = -0.05;
+  crown.add(nuts);
+  group.add(crown);
+
+  colliders.push({ minX: x - 0.22, maxX: x + 0.22, minZ: z - 0.22, maxZ: z + 0.22 });
+}
+
+let palmTrunkMat;
+let palmFrondMat;
+
+// ---------------------------------------------------------------- build
+
 export function createStreet(scene) {
   const group = new THREE.Group();
   group.name = 'street';
   const colliders = [];
   const litMaterials = [];
 
-  // ---- hotel towers behind the road
-  const towers = [
-    { x: -52, z: -52, w: 14, h: 38, seed: 1 },
-    { x: -33, z: -56, w: 12, h: 30, seed: 2 },
-    { x: -14, z: -54, w: 13, h: 44, seed: 3 },
-    { x: 6, z: -58, w: 12, h: 34, seed: 4 },
-    { x: 26, z: -54, w: 14, h: 40, seed: 5 },
-    { x: 46, z: -57, w: 12, h: 28, seed: 2 },
-    { x: 66, z: -55, w: 13, h: 36, seed: 1 },
-  ];
-  for (const t of towers) {
-    const tex = facadeTexture(t.seed);
-    tex.repeat.set(Math.max(1, Math.round(t.w / 6)), Math.max(1, Math.round(t.h / 12)));
-    const mat = new THREE.MeshStandardMaterial({
-      map: tex, color: '#9a9aa2', roughness: 0.85, metalness: 0.05,
-      emissive: new THREE.Color('#ffcf8e'), emissiveMap: tex, emissiveIntensity: 0.35,
-    });
-    litMaterials.push(mat);
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(t.w, t.h, t.w * 0.7), mat);
-    mesh.position.set(t.x, t.h / 2, t.z);
-    mesh.castShadow = false;
-    mesh.receiveShadow = true;
-    group.add(mesh);
-    colliders.push({
-      minX: t.x - t.w / 2, maxX: t.x + t.w / 2,
-      minZ: t.z - t.w * 0.35, maxZ: t.z + t.w * 0.35,
-    });
+  palmTrunkMat = new THREE.MeshStandardMaterial({ color: '#7d6a52', roughness: 0.95 });
+  palmFrondMat = new THREE.MeshStandardMaterial({ color: '#4f6d3f', roughness: 0.9, side: THREE.DoubleSide });
+
+  // ---- promenade paving (in front of the entrance, both directions)
+  const pave = pavingTexture();
+  pave.repeat.set(8, 2);
+  const promenade = new THREE.Mesh(
+    new THREE.PlaneGeometry(34, 5.2),
+    new THREE.MeshStandardMaterial({ map: pave, color: '#b3aca0', roughness: 0.9 })
+  );
+  promenade.rotation.x = -Math.PI / 2;
+  promenade.position.set(0, 0.02, PROMENADE_Z);
+  promenade.receiveShadow = true;
+  group.add(promenade);
+
+  // ---- road: asphalt, kerb, lane dashes, zebra crossing on the entrance axis
+  const road = new THREE.Mesh(
+    new THREE.PlaneGeometry(140, 7.2),
+    new THREE.MeshStandardMaterial({ color: '#4f4f55', roughness: 0.96 })
+  );
+  road.rotation.x = -Math.PI / 2;
+  road.position.set(0, 0.01, ROAD_Z);
+  road.receiveShadow = true;
+  group.add(road);
+
+  const kerbMat = new THREE.MeshStandardMaterial({ color: '#c2bbaf', roughness: 0.88 });
+  for (const kz of [ROAD_Z + 3.6, ROAD_Z - 3.6]) {
+    const kerb = new THREE.Mesh(new THREE.BoxGeometry(140, 0.15, 0.32), kerbMat);
+    kerb.position.set(0, 0.07, kz);
+    kerb.receiveShadow = true;
+    group.add(kerb);
   }
 
-  // ---- cafés with striped awnings and glowing shopfronts, along the promenade
-  const cafeSpots = [
-    { x: -17, z: -13.6, a: '#d9c6a3', b: '#8d5a3b' },
-    { x: 17, z: -13.6, a: '#cfd8cf', b: '#3f6b52' },
+  const paintMat = new THREE.MeshStandardMaterial({ color: '#efe9dc', roughness: 0.7 });
+  const dashes = [];
+  for (let x = -64; x <= 64; x += 6) {
+    if (Math.abs(x) < 4.5) continue; // gap where the crossing sits
+    dashes.push({ x, y: 0.03, z: ROAD_Z, sx: 2.4, sy: 0.01, sz: 0.14 });
+  }
+  const dashMesh = new THREE.Mesh(new THREE.BoxGeometry(1, 0.01, 1), paintMat);
+  group.add(instanced(dashMesh.geometry, paintMat, dashes, { shadow: false }));
+
+  const zebra = [];
+  for (let i = 0; i < 7; i++) {
+    zebra.push({ x: 0, y: 0.03, z: ROAD_Z - 3.0 + i * 1.0, sx: 3.4, sy: 0.01, sz: 0.5 });
+  }
+  group.add(instanced(new THREE.BoxGeometry(1, 0.01, 1), paintMat, zebra, { shadow: false }));
+
+  // ---- far pavement
+  const farPave = new THREE.Mesh(
+    new THREE.PlaneGeometry(140, 4.0),
+    new THREE.MeshStandardMaterial({ map: pave, color: '#a8a196', roughness: 0.92 })
+  );
+  farPave.rotation.x = -Math.PI / 2;
+  farPave.position.set(0, 0.02, FAR_PAVE_Z);
+  farPave.receiveShadow = true;
+  group.add(farPave);
+
+  // ---- shop row: low buildings with glowing fronts, awnings and signs
+  const shops = [
+    { x: -30, w: 8, h: 4.4, wall: '#cfc3ad', a: '#d9c6a3', b: '#8d5a3b', name: 'Cafe Marisol' },
+    { x: -21, w: 7, h: 3.9, wall: '#b9c3bd', a: '#cfd8cf', b: '#3f6b52', name: 'Bakery' },
+    { x: -13, w: 7, h: 4.1, wall: '#d3bda9', a: '#e2cdb4', b: '#8b4a3a', name: 'Chemist' },
+    { x: -5.5, w: 6.5, h: 4.6, wall: '#c8c2b4', a: '#cfd8cf', b: '#3f6b52', name: 'Books & Co' },
+    { x: 3.5, w: 8, h: 4.0, wall: '#cbb8a6', a: '#d9c6a3', b: '#8d5a3b', name: 'Ice Cream' },
+    { x: 13, w: 7, h: 4.5, wall: '#bcc6c9', a: '#cfd8cf', b: '#39566b', name: 'Surf Shop' },
+    { x: 22, w: 8, h: 4.2, wall: '#d0c6b2', a: '#e2cdb4', b: '#8b4a3a', name: 'Night Bar' },
+    { x: 31, w: 7, h: 3.8, wall: '#c4bcae', a: '#d9c6a3', b: '#8d5a3b', name: 'Tailor' },
   ];
-  for (const cafe of cafeSpots) {
+
+  const glowMat = new THREE.MeshStandardMaterial({
+    color: '#e8cfa0',
+    emissive: new THREE.Color('#ffb877'),
+    emissiveIntensity: 0.34,
+    roughness: 0.55,
+  });
+  litMaterials.push(glowMat);
+
+  for (const s of shops) {
     const body = new THREE.Mesh(
-      new THREE.BoxGeometry(9, 3.6, 5),
-      new THREE.MeshStandardMaterial({ color: '#c8bda8', roughness: 0.9 })
+      new THREE.BoxGeometry(s.w, s.h, 7),
+      new THREE.MeshStandardMaterial({ color: s.wall, roughness: 0.9 })
     );
-    body.position.set(cafe.x, 1.8, cafe.z - 2.4);
+    body.position.set(s.x, s.h / 2, SHOP_FRONT_Z - 3.5);
     body.castShadow = true;
     body.receiveShadow = true;
     group.add(body);
-    colliders.push({ minX: cafe.x - 4.5, maxX: cafe.x + 4.5, minZ: cafe.z - 4.9, maxZ: cafe.z + 0.1 });
-
-    const shopMat = new THREE.MeshStandardMaterial({
-      color: '#ffe6b8', emissive: new THREE.Color('#ffc37a'), emissiveIntensity: 0.9, roughness: 0.5,
+    colliders.push({
+      minX: s.x - s.w / 2, maxX: s.x + s.w / 2,
+      minZ: SHOP_FRONT_Z - 7, maxZ: SHOP_FRONT_Z,
     });
-    litMaterials.push(shopMat);
-    const shop = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 2.1), shopMat);
-    shop.position.set(cafe.x, 1.35, cafe.z + 0.11);
-    group.add(shop);
+
+    // shopfront: lit glass behind a dark frame and a few mullions
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(s.w - 1.4, 2.1), glowMat);
+    win.position.set(s.x, 1.35, SHOP_FRONT_Z + 0.06);
+    group.add(win);
+    const frameMat = new THREE.MeshStandardMaterial({ color: '#2f2a24', roughness: 0.75 });
+    const head = new THREE.Mesh(new THREE.BoxGeometry(s.w - 1.2, 0.18, 0.12), frameMat);
+    head.position.set(s.x, 2.45, SHOP_FRONT_Z + 0.12);
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(s.w - 1.2, 0.16, 0.14), frameMat);
+    sill.position.set(s.x, 0.28, SHOP_FRONT_Z + 0.12);
+    group.add(head, sill);
+    for (let i = -1; i <= 1; i++) {
+      const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.1, 0.1), frameMat);
+      mullion.position.set(s.x + i * ((s.w - 1.4) / 3), 1.35, SHOP_FRONT_Z + 0.12);
+      group.add(mullion);
+    }
 
     const awning = new THREE.Mesh(
-      new THREE.BoxGeometry(9.4, 0.1, 1.9),
-      new THREE.MeshStandardMaterial({ map: awningTexture(cafe.a, cafe.b), roughness: 0.9 })
+      new THREE.BoxGeometry(s.w - 0.4, 0.08, 1.7),
+      new THREE.MeshStandardMaterial({ map: awningTexture(s.a, s.b), roughness: 0.9 })
     );
-    awning.position.set(cafe.x, 2.85, cafe.z + 1.0);
-    awning.rotation.x = -0.12;
+    awning.position.set(s.x, 2.85, SHOP_FRONT_Z + 0.85);
+    awning.rotation.x = -0.14;
     awning.castShadow = true;
     group.add(awning);
 
-    // two bistro tables with chairs under the awning
-    for (const dx of [-2.4, 2.4]) {
-      const top = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.42, 0.42, 0.05, 16),
-        new THREE.MeshStandardMaterial({ color: '#e6ded0', roughness: 0.5 })
-      );
-      top.position.set(cafe.x + dx, 0.74, cafe.z + 1.1);
-      top.castShadow = true;
-      const leg = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.05, 0.05, 0.72, 8),
-        new THREE.MeshStandardMaterial({ color: '#4a4a4c', metalness: 0.5, roughness: 0.4 })
-      );
-      leg.position.set(cafe.x + dx, 0.36, cafe.z + 1.1);
-      group.add(top, leg);
-      for (const side of [-1, 1]) {
-        const chair = new THREE.Mesh(
-          new THREE.BoxGeometry(0.42, 0.05, 0.42),
-          new THREE.MeshStandardMaterial({ color: '#8d5a3b', roughness: 0.8 })
-        );
-        chair.position.set(cafe.x + dx + side * 0.62, 0.45, cafe.z + 1.1);
-        chair.castShadow = true;
-        const back = new THREE.Mesh(
-          new THREE.BoxGeometry(0.05, 0.42, 0.42),
-          new THREE.MeshStandardMaterial({ color: '#8d5a3b', roughness: 0.8 })
-        );
-        back.position.set(cafe.x + dx + side * 0.82, 0.68, cafe.z + 1.1);
-        group.add(chair, back);
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(Math.min(s.w - 1.2, 4.6), 1.0),
+      new THREE.MeshStandardMaterial({ map: signTexture(s.name), roughness: 0.6, emissive: new THREE.Color('#2a1c10'), emissiveIntensity: 0.5 })
+    );
+    sign.position.set(s.x, s.h - 0.75, SHOP_FRONT_Z + 0.07);
+    group.add(sign);
+
+    // bistro table + two chairs on the pavement outside a couple of them
+    if (s.name === 'Cafe Marisol' || s.name === 'Ice Cream') {
+      for (const dx of [-1.6, 1.6]) {
+        const top = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.05, 14), cafeTopMat);
+        top.position.set(s.x + dx, 0.74, SHOP_FRONT_Z + 2.4);
+        top.castShadow = true;
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.72, 8), cafeLegMat);
+        leg.position.set(s.x + dx, 0.36, SHOP_FRONT_Z + 2.4);
+        group.add(top, leg);
+        for (const side of [-1, 1]) {
+          const seat = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.42), cafeSeatMat);
+          seat.position.set(s.x + dx + side * 0.62, 0.45, SHOP_FRONT_Z + 2.4);
+          seat.castShadow = true;
+          group.add(seat);
+        }
       }
     }
   }
 
-  // ---- palms along the promenade (instanced trunk + fronds)
-  const palmSpots = [-13.5, -9.5, 9.5, 13.5].map((x) => ({ x, z: HALL.minZ - 6.2 }));
-  const trunkGeo = new THREE.CylinderGeometry(0.1, 0.16, 4.6, 7);
-  const trunkMat = new THREE.MeshStandardMaterial({ color: '#7d6a52', roughness: 0.95 });
-  const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, palmSpots.length);
-  const frondGeo = new THREE.ConeGeometry(1.5, 0.5, 7, 1, true);
-  const frondMat = new THREE.MeshStandardMaterial({ color: '#4e6b3f', roughness: 0.9, side: THREE.DoubleSide });
-  const fronds = new THREE.InstancedMesh(frondGeo, frondMat, palmSpots.length * 2);
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  palmSpots.forEach((p, i) => {
-    m.makeTranslation(p.x, 2.3, p.z);
-    trunks.setMatrixAt(i, m);
-    q.setFromEuler(new THREE.Euler(0, i, 0));
-    m.compose(new THREE.Vector3(p.x, 4.5, p.z), q, new THREE.Vector3(1, 1, 1));
-    fronds.setMatrixAt(i * 2, m);
-    q.setFromEuler(new THREE.Euler(0.25, i * 1.7, 0.2));
-    m.compose(new THREE.Vector3(p.x, 4.85, p.z), q, new THREE.Vector3(0.7, 1.6, 0.7));
-    fronds.setMatrixAt(i * 2 + 1, m);
-    colliders.push({ minX: p.x - 0.22, maxX: p.x + 0.22, minZ: p.z - 0.22, maxZ: p.z + 0.22 });
-  });
-  trunks.castShadow = true;
-  fronds.castShadow = true;
-  group.add(trunks, fronds);
+  // ---- hotel towers: two staggered rows well behind the shop row, with gaps
+  // so the skyline still shows sky between the buildings
+  const towers = [
+    // near row, low and wide
+    { x: -58, z: -52, w: 13, h: 19, seed: 1 },
+    { x: -34, z: -58, w: 12, h: 24, seed: 3 },
+    { x: -12, z: -54, w: 14, h: 17, seed: 5 },
+    { x: 12, z: -60, w: 12, h: 22, seed: 2 },
+    { x: 34, z: -53, w: 13, h: 20, seed: 4 },
+    { x: 57, z: -58, w: 12, h: 16, seed: 1 },
+    // far row, taller and hazier through the fog
+    { x: -74, z: -96, w: 16, h: 34, seed: 3 },
+    { x: -46, z: -104, w: 15, h: 28, seed: 1 },
+    { x: -18, z: -92, w: 16, h: 38, seed: 4 },
+    { x: 8, z: -100, w: 15, h: 31, seed: 2 },
+    { x: 36, z: -94, w: 16, h: 36, seed: 5 },
+    { x: 64, z: -104, w: 15, h: 27, seed: 3 },
+  ];
+  const roofMat = new THREE.MeshStandardMaterial({ color: '#6f6a66', roughness: 0.9 });
+  for (const t of towers) {
+    const tex = facadeTexture(t.seed);
+    tex.repeat.set(Math.max(1, Math.round(t.w / 7)), Math.max(1, Math.round(t.h / 13)));
+    const mat = new THREE.MeshStandardMaterial({
+      map: tex,
+      color: '#9a9aa2',
+      roughness: 0.85,
+      metalness: 0.05,
+      emissive: new THREE.Color('#ffcf8e'),
+      emissiveMap: tex,
+      emissiveIntensity: 0.16,
+    });
+    litMaterials.push(mat);
+    const depth = t.w * 0.7;
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(t.w, t.h, depth), mat);
+    mesh.position.set(t.x, t.h / 2, t.z);
+    mesh.receiveShadow = true;
+    group.add(mesh);
 
-  // ---- loungers on the sand
-  const loungerMat = new THREE.MeshStandardMaterial({ color: '#e9e2d4', roughness: 0.85 });
-  const loungerGeo = new THREE.BoxGeometry(0.7, 0.12, 1.9);
-  const backGeo = new THREE.BoxGeometry(0.7, 0.1, 0.8);
-  const loungers = new THREE.InstancedMesh(loungerGeo, loungerMat, 10);
-  const backs = new THREE.InstancedMesh(backGeo, loungerMat, 10);
-  for (let i = 0; i < 10; i++) {
-    const x = -28 + (i % 5) * 13 + (i > 4 ? 4 : 0);
-    const z = BEACH.minZ + 0.6 + (i > 4 ? 1.6 : 0);
-    m.makeTranslation(x, 0.32, z);
-    loungers.setMatrixAt(i, m);
-    q.setFromEuler(new THREE.Euler(-0.5, 0, 0));
-    m.compose(new THREE.Vector3(x, 0.52, z + 0.85), q, new THREE.Vector3(1, 1, 1));
-    backs.setMatrixAt(i, m);
+    // rooftop plant room + antenna breaks up the skyline
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(t.w * 0.5, 1.4, depth * 0.5), roofMat);
+    roof.position.set(t.x, t.h + 0.7, t.z);
+    group.add(roof);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4.0, 6), roofMat);
+    mast.position.set(t.x + t.w * 0.18, t.h + 3.0, t.z);
+    group.add(mast);
+
+    colliders.push({
+      minX: t.x - t.w / 2, maxX: t.x + t.w / 2,
+      minZ: t.z - depth / 2, maxZ: t.z + depth / 2,
+    });
   }
-  group.add(loungers, backs);
+
+  // ---- palms: along the promenade and the far pavement
+  const palmSpots = [
+    [-11.5, PROMENADE_Z + 1.2, 1.0, 0.4],
+    [-6.5, PROMENADE_Z + 1.5, 0.85, 1.7],
+    [6.5, PROMENADE_Z + 1.5, 0.9, 2.9],
+    [11.5, PROMENADE_Z + 1.2, 1.05, 4.1],
+    [-16, PROMENADE_Z + 1.0, 0.95, 5.2],
+    [16, PROMENADE_Z + 1.0, 0.9, 0.9],
+    [-24, FAR_PAVE_Z, 0.8, 2.2],
+    [-9, FAR_PAVE_Z, 0.75, 3.6],
+    [6, FAR_PAVE_Z, 0.8, 5.0],
+    [20, FAR_PAVE_Z, 0.78, 1.2],
+  ];
+  for (const [x, z, s, seed] of palmSpots) palm(group, colliders, x, z, s, seed);
+
+  // ---- street lamps down the promenade
+  const lampPoleMat = new THREE.MeshStandardMaterial({ color: '#37332d', roughness: 0.7, metalness: 0.35 });
+  const lampGlobeMat = new THREE.MeshStandardMaterial({
+    color: '#fff3d6', emissive: new THREE.Color('#ffd79a'), emissiveIntensity: 0.75, roughness: 0.5,
+  });
+  litMaterials.push(lampGlobeMat);
+  const lampX = [-13.5, -4.2, 4.2, 13.5];
+  const poles = [];
+  const globes = [];
+  for (const x of lampX) {
+    poles.push({ x, y: 2.2, z: PROMENADE_Z - 1.1 });
+    globes.push({ x, y: 4.45, z: PROMENADE_Z - 1.1 });
+    colliders.push({ minX: x - 0.16, maxX: x + 0.16, minZ: PROMENADE_Z - 1.26, maxZ: PROMENADE_Z - 0.94 });
+  }
+  group.add(instanced(new THREE.CylinderGeometry(0.06, 0.09, 4.4, 8), lampPoleMat, poles));
+  group.add(instanced(new THREE.SphereGeometry(0.21, 14, 10), lampGlobeMat, globes, { shadow: false }));
+
+  // ---- bollards along the kerb
+  const bollards = [];
+  for (let x = -13; x <= 13; x += 2.6) {
+    if (Math.abs(x) < 2.4) continue; // keep the crossing mouth clear
+    bollards.push({ x, y: 0.42, z: PROMENADE_Z - 2.2 });
+  }
+  group.add(instanced(new THREE.CylinderGeometry(0.07, 0.08, 0.84, 8), lampPoleMat, bollards));
+
+  // ---- planters flanking the entrance
+  const planterMat = new THREE.MeshStandardMaterial({ color: '#6b5a45', roughness: 0.9 });
+  const bushMat = new THREE.MeshStandardMaterial({ color: '#4c6a42', roughness: 0.95 });
+  for (const x of [-3.4, 3.4]) {
+    const box = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.6, 1.1), planterMat);
+    box.position.set(x, 0.3, HALL.minZ - 2.6);
+    box.castShadow = true;
+    const bush = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 9), bushMat);
+    bush.position.set(x, 0.92, HALL.minZ - 2.6);
+    bush.scale.set(1, 0.85, 1);
+    bush.castShadow = true;
+    group.add(box, bush);
+    colliders.push({ minX: x - 0.55, maxX: x + 0.55, minZ: HALL.minZ - 3.15, maxZ: HALL.minZ - 2.05 });
+  }
+
+  // ---- parked cars on the far side
+  const carBodies = [];
+  const carCabins = [];
+  const carColours = ['#8d3b34', '#2f4a63', '#c9c3b6', '#3c5a44'];
+  [[-19, carColours[0]], [-7.5, carColours[1]], [9, carColours[2]], [21, carColours[3]]].forEach(([x, col], i) => {
+    carBodies.push({ x, y: 0.62, z: FAR_PAVE_Z + 2.1, sx: 4.2, sy: 0.9, sz: 1.9, colour: new THREE.Color(col) });
+    carCabins.push({ x: x - 0.2, y: 1.28, z: FAR_PAVE_Z + 2.1, sx: 2.2, sy: 0.62, sz: 1.7, colour: new THREE.Color(col).multiplyScalar(0.85) });
+  });
+  const carBodyMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.45, metalness: 0.4 });
+  group.add(instanced(new THREE.BoxGeometry(1, 1, 1), carBodyMat, carBodies));
+  group.add(instanced(new THREE.BoxGeometry(1, 1, 1), carBodyMat, carCabins));
+
+  // ---- beach umbrellas on the sand side
+  const poleMat = new THREE.MeshStandardMaterial({ color: '#d8d2c4', roughness: 0.8 });
+  const canopyMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.85, side: THREE.DoubleSide });
+  const umbPoles = [];
+  const umbTops = [];
+  const umbColours = ['#d9684f', '#e6d9bf', '#4d7f8a', '#d9684f', '#e6d9bf', '#4d7f8a', '#d9684f'];
+  for (let i = 0; i < 7; i++) {
+    const x = -24 + i * 8;
+    const z = BEACH.minZ + 1.4;
+    umbPoles.push({ x, y: 1.05, z });
+    umbTops.push({ x, y: 2.2, z, colour: new THREE.Color(umbColours[i]) });
+  }
+  group.add(instanced(new THREE.CylinderGeometry(0.04, 0.05, 2.1, 6), poleMat, umbPoles, { shadow: false }));
+  group.add(instanced(new THREE.ConeGeometry(1.5, 0.55, 10, 1, true), canopyMat, umbTops));
+
+  // ---- loungers on the sand, under the umbrellas
+  const loungerMat = new THREE.MeshStandardMaterial({ color: '#e9e2d4', roughness: 0.85 });
+  const loungerItems = [];
+  const backItems = [];
+  for (let i = 0; i < 10; i++) {
+    const x = -26 + (i % 5) * 8 + (i > 4 ? 1.6 : 0);
+    const z = BEACH.minZ + 0.5 + (i > 4 ? 1.4 : 0);
+    loungerItems.push({ x, y: 0.32, z });
+    backItems.push({ x, y: 0.52, z: z + 0.85, rx: -0.5 });
+  }
+  group.add(instanced(new THREE.BoxGeometry(0.7, 0.12, 1.9), loungerMat, loungerItems));
+  group.add(instanced(new THREE.BoxGeometry(0.7, 0.1, 0.8), loungerMat, backItems));
 
   scene.add(group);
   return { group, colliders, litMaterials };
 }
+
+const cafeTopMat = new THREE.MeshStandardMaterial({ color: '#e6ded0', roughness: 0.5 });
+const cafeLegMat = new THREE.MeshStandardMaterial({ color: '#4a4a4c', metalness: 0.5, roughness: 0.4 });
+const cafeSeatMat = new THREE.MeshStandardMaterial({ color: '#8d5a3b', roughness: 0.8 });

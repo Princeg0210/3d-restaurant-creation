@@ -19,6 +19,7 @@ page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
 
 await page.goto(URL, { waitUntil: 'networkidle2', timeout: 60000 });
 await page.waitForFunction('window.app && window.app.frames() > 6', { timeout: 60000 });
+await page.evaluate(() => window.app.skip());
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const check = (name, pass, detail) => results.push({ name, pass: !!pass, detail });

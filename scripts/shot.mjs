@@ -19,6 +19,7 @@ const SHOTS = {
   terrace:    { name: '08-terrace-day', mood: 'day', view: [1.0, 8.6, Math.PI, -0.02] },
   bar:        { name: '09-bar-night', mood: 'night', view: [-8.5, -1.5, Math.PI * 0.5, 0.0] },
   street:     { name: '11-street-day', mood: 'day', view: [0.5, -13.0, 0, 0.08] },
+  terraceSunset: { name: '17-terrace-sunset', mood: 'sunset', view: [1.0, 9.4, Math.PI, -0.02] },
   booked:     { name: '12-booked-table', mood: 'sunset', view: [2.0, -3.0, -Math.PI / 2, -0.04] },
   bookedNight:{ name: '13-booked-table-night', mood: 'night', view: [3.0, -1.2, -Math.PI / 2.4, -0.04] },
   occupiedBar:{ name: '14-occupied-seatbar', mood: 'sunset', view: [3.0, -1.2, -Math.PI / 2.4, -0.04], seat: 'H3' },
@@ -46,6 +47,7 @@ page.on('requestfailed', (r) => errors.push('requestfailed: ' + r.url() + ' ' + 
 const t0 = Date.now();
 await page.goto(URL, { waitUntil: 'networkidle2', timeout: 60000 });
 await page.waitForFunction('window.app && window.app.frames() > 6', { timeout: 60000 });
+await page.evaluate(() => window.app.skip());
 const readyMs = Date.now() - t0;
 const size = await page.evaluate(() => [window.innerWidth, window.innerHeight]);
 

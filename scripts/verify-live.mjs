@@ -45,7 +45,14 @@ for (const vp of [{ name: 'desktop', width: 1600, height: 900 }, { name: 'phone'
   await page.goto(URL, { waitUntil: 'networkidle2', timeout: 90000 });
   await page.waitForFunction('window.app && window.app.frames() > 6', { timeout: 90000 });
   const readyMs = Date.now() - t0;
-  await page.evaluate(() => { window.app.setPresetNow('sunset'); window.app.view(0.5, -6.0, Math.PI, -0.08); window.app.freeze(); });
+  const introVisible = await page.evaluate(() => {
+    const el = document.getElementById('intro');
+    return !!el && !el.classList.contains('hidden') && window.app.intro.active;
+  });
+  await page.screenshot({ path: OUT + '/live-intro-' + vp.name + '.png' });
+  await page.evaluate(() => { window.app.intro.setProgress(0.55); window.app.renderOnce(); });
+  await page.screenshot({ path: OUT + '/live-intro-mid-' + vp.name + '.png' });
+  await page.evaluate(() => { window.app.skip(); window.app.setPresetNow('sunset'); window.app.view(0.5, -6.0, Math.PI, -0.08); window.app.freeze(); });
   const file = OUT + '/live-' + vp.name + '.png';
   await page.screenshot({ path: file });
   const stats = analyse(file);
@@ -56,6 +63,7 @@ for (const vp of [{ name: 'desktop', width: 1600, height: 900 }, { name: 'phone'
     canvas: (() => { const c = document.querySelector('#scene canvas'); return c ? c.width + 'x' + c.height : 'none'; })(),
     drawCalls: window.app.renderer.info.render.calls,
     triangles: window.app.renderer.info.render.triangles,
+    fx: { ...window.app.flags, sunVisible: window.app.fx.sunVisible, shafts: window.app.flags.shafts },
   }));
   if (vp.name === 'desktop') {
     await page.evaluate(() => { window.app.setPresetNow('sunset'); window.app.view(2.0, -3.0, -Math.PI / 2, -0.04); window.app.renderOnce(); });
@@ -71,11 +79,11 @@ for (const vp of [{ name: 'desktop', width: 1600, height: 900 }, { name: 'phone'
     sheet.classList.remove('visible');
     return { seatbar: bar.classList.contains('visible'), sheetOpen: open };
   });
-  runs.push({ viewport: vp.name, url: URL, readyMs, stats, info, ui, errors, failed });
+  runs.push({ viewport: vp.name, url: URL, readyMs, introVisible, stats, info, ui, errors, failed });
   await page.close();
 }
 await browser.close();
 console.log(JSON.stringify(runs, null, 2));
-const bad = runs.filter((r) => r.errors.length || r.failed.length || r.stats.colours < 40 || r.stats.sd < 6 || !r.ui.sheetOpen);
+const bad = runs.filter((r) => r.errors.length || r.failed.length || r.stats.colours < 40 || r.stats.sd < 6 || !r.ui.sheetOpen || !r.introVisible);
 if (bad.length) { console.error('FAIL: ' + bad.map((b) => b.viewport).join(', ')); process.exit(1); }
 console.log('OK: live build renders on desktop and phone, no console or network errors');

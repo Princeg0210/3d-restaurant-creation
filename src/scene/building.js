@@ -297,46 +297,7 @@ export function createBuilding(scene) {
     group.add(mullion);
   }
 
-  // ---- promenade and street lamps outside the entrance
-  const promenade = new THREE.Mesh(
-    new THREE.PlaneGeometry(30, 5.4),
-    new THREE.MeshStandardMaterial({ color: '#8a8478', roughness: 0.92 })
-  );
-  promenade.rotation.x = -Math.PI / 2;
-  promenade.position.set(0, 0.01, HALL.minZ - 2.9);
-  promenade.receiveShadow = true;
-  group.add(promenade);
-
-  const road = new THREE.Mesh(
-    new THREE.PlaneGeometry(120, 7),
-    new THREE.MeshStandardMaterial({ color: '#5c5c60', roughness: 0.95 })
-  );
-  road.rotation.x = -Math.PI / 2;
-  road.position.set(0, 0.005, HALL.minZ - 9.5);
-  road.receiveShadow = true;
-  group.add(road);
-  const kerb = new THREE.Mesh(
-    new THREE.BoxGeometry(120, 0.14, 0.3),
-    new THREE.MeshStandardMaterial({ color: '#b4ada2', roughness: 0.9 })
-  );
-  kerb.position.set(0, 0.07, HALL.minZ - 5.9);
-  group.add(kerb);
-
-  const lampPostMat = new THREE.MeshStandardMaterial({ color: '#3b3630', roughness: 0.7, metalness: 0.3 });
-  const lampGlobeMat = new THREE.MeshStandardMaterial({
-    color: '#fff3d6', emissive: new THREE.Color('#ffd79a'), emissiveIntensity: 0.6, roughness: 0.6,
-  });
-  lampMaterials.push(lampGlobeMat);
-  for (const lx of [-14.5, 14.5]) {
-    const lz = HALL.minZ - 4.6;
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 4.2, 10), lampPostMat);
-    pole.position.set(lx, 2.1, lz);
-    pole.castShadow = true;
-    const globe = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10), lampGlobeMat);
-    globe.position.set(lx, 4.3, lz);
-    group.add(pole, globe);
-    colliders.push({ minX: lx - 0.15, maxX: lx + 0.15, minZ: lz - 0.15, maxZ: lz + 0.15 });
-  }
+  // (the street, promenade and street lamps are built in street.js)
 
   scene.add(group);
   return { group, colliders, lampMaterials };
