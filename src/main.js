@@ -27,6 +27,8 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 container.appendChild(renderer.domElement);
+// count the whole frame (scene + post passes) instead of only the last pass
+renderer.info.autoReset = false;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.05, 900);
@@ -111,6 +113,7 @@ const sunDir = new THREE.Vector3();
 let frames = 0;
 let firstFrameDone = false;
 function loop() {
+  renderer.info.reset();
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
   if (intro.active) intro.update(dt);
@@ -159,4 +162,9 @@ window.app = {
   scene,
   camera,
   frames: () => frames,
+  stats: () => ({
+    calls: renderer.info.render.calls,
+    triangles: renderer.info.render.triangles,
+    programs: renderer.info.programs ? renderer.info.programs.length : 0,
+  }),
 };
