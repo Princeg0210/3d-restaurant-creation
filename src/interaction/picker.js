@@ -96,7 +96,7 @@ export class Picker {
       '<strong>' + zone.name + ' · Table ' + table.id + '</strong>' +
       '<span>' + table.seats + ' seats · ' + inr(table.minSpend) + ' min spend</span>' +
       '<span class="' + (table.available ? 'free' : 'taken') + '">' +
-      (table.available ? 'Available' : 'Booked') + '</span>';
+      (table.available ? 'Free' : 'Occupied') + '</span>';
     this.tooltip.classList.add('visible');
   }
 }

@@ -57,6 +57,11 @@ for (const vp of [{ name: 'desktop', width: 1600, height: 900 }, { name: 'phone'
     drawCalls: window.app.renderer.info.render.calls,
     triangles: window.app.renderer.info.render.triangles,
   }));
+  if (vp.name === 'desktop') {
+    await page.evaluate(() => { window.app.setPresetNow('sunset'); window.app.view(2.0, -3.0, -Math.PI / 2, -0.04); window.app.renderOnce(); });
+    await new Promise((r) => setTimeout(r, 300));
+    await page.screenshot({ path: OUT + '/live-booked.png' });
+  }
   const ui = await page.evaluate(() => {
     window.app.seat('T3');
     const bar = document.querySelector('.seatbar');

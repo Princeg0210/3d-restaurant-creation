@@ -156,6 +156,55 @@ function roundTableTop(radius) {
   return { group: g, top };
 }
 
+
+/**
+ * A seated guest, built in chair-local space: the chair's +z faces the table,
+ * so legs extend toward +z. Body parts are merged per person to keep draw calls low.
+ */
+const CLOTHES = ['#3f4a63', '#6b3f3a', '#46584a', '#5b4a6b', '#7a6448', '#37474f'];
+const SKINS = ['#c99b73', '#b98a63', '#d9ac85', '#a8764f'];
+const HAIRS = ['#2b2119', '#3d2a1c', '#1d1712'];
+
+function personGeometry() {
+  const parts = [
+    box(0.34, 0.5, 0.26, 0, 0.84, 0.0),           // torso
+    box(0.4, 0.1, 0.22, 0, 1.06, 0.0),            // shoulders
+    box(0.3, 0.13, 0.34, 0, 0.57, 0.14),          // thighs
+    box(0.24, 0.36, 0.12, 0, 0.3, 0.3),           // shins
+    box(0.2, 0.07, 0.2, 0, 0.035, 0.36),          // feet
+    box(0.09, 0.3, 0.09, -0.2, 0.9, 0.05),        // upper arms
+    box(0.09, 0.3, 0.09, 0.2, 0.9, 0.05),
+    box(0.08, 0.26, 0.08, -0.21, 0.66, 0.16),     // forearms
+    box(0.08, 0.26, 0.08, 0.21, 0.66, 0.16),
+  ];
+  return mergeGeometries(parts, false);
+}
+
+function makeGuest(seed) {
+  const M = mats();
+  const g = new THREE.Group();
+  const clothes = new THREE.MeshStandardMaterial({
+    color: CLOTHES[seed % CLOTHES.length], roughness: 0.9,
+  });
+  const skin = new THREE.MeshStandardMaterial({ color: SKINS[seed % SKINS.length], roughness: 0.75 });
+  const hair = new THREE.MeshStandardMaterial({ color: HAIRS[seed % HAIRS.length], roughness: 0.9 });
+
+  const body = new THREE.Mesh(personGeometry(), clothes);
+  body.castShadow = true;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 10), skin);
+  head.position.set(0, 1.24, 0.01);
+  head.castShadow = true;
+  const hairMesh = new THREE.Mesh(new THREE.SphereGeometry(0.118, 14, 10), hair);
+  hairMesh.position.set(0, 1.275, -0.025);
+  hairMesh.scale.set(1, 0.72, 1);
+  hairMesh.castShadow = true;
+  g.add(body, head, hairMesh);
+  // small variation so a row of guests does not look cloned
+  g.rotation.y = (seed % 5 - 2) * 0.07;
+  g.rotation.x = ((seed % 3) - 1) * 0.02;
+  return g;
+}
+
 export function createFurniture(scene) {
   const M = mats();
   const group = new THREE.Group();
@@ -213,6 +262,32 @@ export function createFurniture(scene) {
       chair.traverse((o) => { if (o.isMesh) o.userData.tableId = table.id; });
       tg.add(chair);
       hits.push(...chair.children.filter((c) => c.isMesh));
+    }
+
+    // an occupied table shows guests sitting at it instead of a "reserved" label
+    if (!table.available) {
+      const seatedCount = Math.max(1, table.seats - 1);
+      const seatAngles = [];
+      for (let i = 0; i < table.seats; i++) {
+        seatAngles.push((i / table.seats) * Math.PI * 2 + Math.PI / 4);
+      }
+      const chosen = [];
+      for (let step = 0; chosen.length < seatedCount && step < table.seats * 2; step++) {
+        const idx = (step * 2) % table.seats;
+        if (!chosen.includes(idx)) chosen.push(idx);
+        if (chosen.length < seatedCount && !chosen.includes((idx + 1) % table.seats)) chosen.push((idx + 1) % table.seats);
+      }
+      chosen.slice(0, seatedCount).forEach((idx, k) => {
+        const a = seatAngles[idx];
+        const dist = radius + 0.52;
+        const gx = Math.cos(a) * dist;
+        const gz = Math.sin(a) * dist;
+        const guest = makeGuest(k + table.id.charCodeAt(0));
+        guest.position.set(gx, 0, gz);
+        guest.rotation.y = Math.atan2(-gx, -gz);
+        guest.traverse((o) => { if (o.isMesh) { o.userData.tableId = table.id; hits.push(o); } });
+        tg.add(guest);
+      });
     }
 
     group.add(tg);

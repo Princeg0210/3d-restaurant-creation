@@ -19,6 +19,11 @@ const SHOTS = {
   terrace:    { name: '08-terrace-day', mood: 'day', view: [1.0, 8.6, Math.PI, -0.02] },
   bar:        { name: '09-bar-night', mood: 'night', view: [-8.5, -1.5, Math.PI * 0.5, 0.0] },
   street:     { name: '11-street-day', mood: 'day', view: [0.5, -13.0, 0, 0.08] },
+  booked:     { name: '12-booked-table', mood: 'sunset', view: [2.0, -3.0, -Math.PI / 2, -0.04] },
+  bookedNight:{ name: '13-booked-table-night', mood: 'night', view: [3.0, -1.2, -Math.PI / 2.4, -0.04] },
+  occupiedBar:{ name: '14-occupied-seatbar', mood: 'sunset', view: [3.0, -1.2, -Math.PI / 2.4, -0.04], seat: 'H3' },
+  bookedTop:  { name: '15-booked-top', mood: 'day', freeCam: { pos: [6.5, 7.0, -3.0], rot: [-Math.PI / 2, 0, 0] } },
+  bookedSide: { name: '16-booked-side', mood: 'day', freeCam: { pos: [6.5, 1.4, 1.6], rot: [-0.15, 0, 0] } },
   confirmed:  { name: '10-confirmation', mood: 'sunset', view: [1.0, 2.6, Math.PI, -0.06], confirm: 'H2' },
 };
 
@@ -60,6 +65,14 @@ for (const key of keys) {
     if (cfg.seat) app.seat(cfg.seat);
     if (cfg.book) app.book(cfg.book);
     if (cfg.plan) app.plan();
+    if (cfg.freeCam) {
+      app.freeze();
+      app.camera.position.set(...cfg.freeCam.pos);
+      app.camera.rotation.order = 'YXZ';
+      app.camera.rotation.set(...cfg.freeCam.rot);
+      app.renderOnce();
+      return;
+    }
     if (cfg.confirm) {
       app.book(cfg.confirm);
       const form = document.querySelector('.sheet-form');

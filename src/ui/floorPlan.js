@@ -22,7 +22,7 @@ export class FloorPlan {
           <h2>The Terrace</h2>
           <p class="plan-sub">Pick a zone, then a table.</p>
           <ul class="plan-zones"></ul>
-          <p class="plan-legend"><span class="dot free"></span> free <span class="dot taken"></span> booked</p>
+          <p class="plan-legend"><span class="dot free"></span> free <span class="dot taken"></span> occupied</p>
         </div>
         <canvas class="plan-canvas" width="760" height="720"></canvas>
       </div>

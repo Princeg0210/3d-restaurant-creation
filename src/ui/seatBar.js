@@ -53,11 +53,11 @@ export class SeatBar {
       `<span class="pill">${table.seats} seats</span>` +
       `<span class="pill">${today}</span>` +
       `<span class="pill">${DEFAULT_TIME}</span>` +
-      `<span class="pill ${table.available ? 'pill-free' : 'pill-taken'}">${table.available ? 'Available' : 'Booked'}</span>`;
+      `<span class="pill ${table.available ? 'pill-free' : 'pill-taken'}">${table.available ? 'Free' : 'Occupied'}</span>`;
     this.el.querySelector('.amount').textContent = inr(table.minSpend);
     const reserve = this.el.querySelector('.seatbar-reserve');
     reserve.disabled = !table.available;
-    reserve.textContent = table.available ? 'Reserve' : 'Booked';
+    reserve.textContent = table.available ? 'Reserve' : 'Occupied';
     this.el.classList.add('visible');
   }
 
