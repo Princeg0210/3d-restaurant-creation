@@ -20,10 +20,10 @@ function finish(c, repeatX, repeatY) {
 /** Irregular flagstone paving. */
 export function flagstoneTexture(repeat = 8) {
   const { c, ctx } = makeCanvas(512);
-  ctx.fillStyle = '#6a635a';
+  ctx.fillStyle = '#7d746a';
   ctx.fillRect(0, 0, 512, 512);
   const cols = 4, rows = 4, cw = 512 / cols, ch = 512 / rows;
-  const shades = ['#8d8579', '#948b7e', '#867d72', '#9a9184', '#8a8175'];
+  const shades = ['#a89a8b', '#b0a294', '#9d9081', '#b5a897', '#a3948a'];
   for (let r = 0; r < rows; r++) {
     for (let k = 0; k < cols; k++) {
       const ox = k * cw, oy = r * ch;

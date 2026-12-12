@@ -340,6 +340,8 @@ html, body {
 }
 .submit:hover { background: #43301f; }
 
+.ticket[hidden], .sheet-form[hidden] { display: none; }
+
 .ticket {
   grid-column: 2;
   padding: 40px 30px;
@@ -435,7 +437,9 @@ html, body {
   .sheet { grid-template-columns: 1fr; max-height: 92vh; overflow: auto; }
   .sheet-stub::after { display: none; }
   .sheet-stub { border-right: 0; border-bottom: 2px dashed rgba(243, 231, 210, 0.28); }
-  .ticket { grid-column: 1; }
+  .ticket[hidden], .sheet-form[hidden] { display: none; }
+
+.ticket { grid-column: 1; }
   .plan { grid-template-columns: 1fr; }
   .plan-side { border-right: 0; border-bottom: 1px solid var(--panel-line); }
 }

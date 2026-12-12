@@ -15,7 +15,7 @@ export const PRESETS = {
     hemiSky: '#cfe3f5', hemiGround: '#6b6257', hemiIntensity: 0.85,
     exposure: 1.0,
     fog: '#cfe0ea', fogNear: 45, fogFar: 240,
-    lamp: 0.15, pools: 0.0,
+    lamp: 0.15, pools: 0.0, ambient: 0.42,
   },
   sunset: {
     label: 'Sunset',
@@ -25,7 +25,7 @@ export const PRESETS = {
     hemiSky: '#f0b98a', hemiGround: '#3f3229', hemiIntensity: 0.55,
     exposure: 1.05,
     fog: '#e0a980', fogNear: 40, fogFar: 220,
-    lamp: 1.0, pools: 0.35,
+    lamp: 1.0, pools: 0.35, ambient: 0.22,
   },
   night: {
     label: 'Night',
@@ -35,7 +35,7 @@ export const PRESETS = {
     hemiSky: '#22314d', hemiGround: '#120f0d', hemiIntensity: 0.25,
     exposure: 1.18,
     fog: '#0f1729', fogNear: 30, fogFar: 180,
-    lamp: 1.9, pools: 1.0,
+    lamp: 1.9, pools: 1.0, ambient: 0.07,
   },
 };
 
@@ -62,6 +62,9 @@ export class MoodController {
     scene.add(this.hemi);
 
     // soft fill from the street side so the facade is never a black wall
+    this.ambient = new THREE.AmbientLight(0xffffff, 0.22);
+    scene.add(this.ambient);
+
     this.fill = new THREE.DirectionalLight(0xdfe8f5, 0.55);
     this.fill.position.set(-14, 16, -30);
     scene.add(this.fill);
@@ -90,6 +93,7 @@ export class MoodController {
       fogFar: 220,
       lamp: 1.0,
       pools: 0.35,
+      ambient: 0.22,
     };
     this.from = null;
     this.to = null;
@@ -150,6 +154,7 @@ export class MoodController {
     s.fogFar = p.fogFar;
     s.lamp = p.lamp;
     s.pools = p.pools;
+    s.ambient = p.ambient;
   }
 
   lerpState(k) {
@@ -169,6 +174,7 @@ export class MoodController {
     state.fogFar = mix(from.fogFar, to.fogFar);
     state.lamp = mix(from.lamp, to.lamp);
     state.pools = mix(from.pools, to.pools);
+    state.ambient = mix(from.ambient, to.ambient);
   }
 
   apply() {
@@ -184,6 +190,7 @@ export class MoodController {
     this.hemi.groundColor.copy(s.hemiGround);
     this.hemi.intensity = s.hemiIntensity;
     this.fill.intensity = 0.25 + s.hemiIntensity * 0.5;
+    this.ambient.intensity = s.ambient;
     this.renderer.toneMappingExposure = s.exposure;
     if (this.scene.fog) {
       this.scene.fog.color.copy(s.fog);

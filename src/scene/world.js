@@ -19,7 +19,7 @@ export function buildWorld(scene) {
   // ground beyond the terrace (street side) so the camera never sees the void
   const street = new THREE.Mesh(
     new THREE.PlaneGeometry(200, 60),
-    new THREE.MeshStandardMaterial({ color: '#6b6a63', roughness: 0.95 })
+    new THREE.MeshStandardMaterial({ color: '#8f8b82', roughness: 0.95 })
   );
   street.rotation.x = -Math.PI / 2;
   street.position.set(0, -0.05, HALL.minZ - 30);

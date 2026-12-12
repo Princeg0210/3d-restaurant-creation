@@ -144,7 +144,7 @@ export function createBuilding(scene) {
   // ceiling slab so the sky does not show through the slats
   const slab = new THREE.Mesh(
     new THREE.PlaneGeometry(HALL.maxX - HALL.minX, HALL.maxZ - HALL.minZ),
-    new THREE.MeshStandardMaterial({ color: '#4a3a2c', roughness: 1 })
+    new THREE.MeshStandardMaterial({ color: '#7a6248', roughness: 1 })
   );
   slab.rotation.x = Math.PI / 2;
   slab.position.set(0, HALL.height + 0.05, 0);
@@ -186,7 +186,7 @@ export function createBuilding(scene) {
     new THREE.PlaneGeometry(5.0, 1.2),
     new THREE.MeshStandardMaterial({ map: signTexture('The Terrace'), roughness: 0.55 })
   );
-  board.position.set(0, 3.62, HALL.minZ - 0.02);
+  board.position.set(0, 3.62, HALL.minZ - t - 0.02);
   board.rotation.y = Math.PI;
   group.add(board);
 
@@ -271,6 +271,32 @@ export function createBuilding(scene) {
     colliders.push({ minX: px - 0.45, maxX: px + 0.45, minZ: pz - 0.45, maxZ: pz + 0.45 });
   }
 
+  // ---- facade detail: stone plinth and two warm-lit windows
+  const plinth = new THREE.Mesh(
+    new THREE.BoxGeometry(HALL.maxX - HALL.minX + 0.6, 0.55, 0.08),
+    new THREE.MeshStandardMaterial({ color: '#8a8074', roughness: 0.9 })
+  );
+  plinth.position.set(0, 0.275, HALL.minZ - t - 0.02);
+  group.add(plinth);
+
+  const windowGlowMat = new THREE.MeshStandardMaterial({
+    color: '#f6e3c2', emissive: new THREE.Color('#ffd9a0'), emissiveIntensity: 0.5, roughness: 0.4,
+  });
+  lampMaterials.push(windowGlowMat);
+  for (const wx of [-6.4, 6.4]) {
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.3, 0.14), canopyMat);
+    frame.position.set(wx, 2.05, HALL.minZ - t - 0.07);
+    frame.castShadow = true;
+    group.add(frame);
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.14, 1.94), windowGlowMat);
+    pane.position.set(wx, 2.05, HALL.minZ - t - 0.15);
+    pane.rotation.y = Math.PI;
+    group.add(pane);
+    const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.94, 0.05), canopyMat);
+    mullion.position.set(wx, 2.05, HALL.minZ - t - 0.16);
+    group.add(mullion);
+  }
+
   // ---- promenade and street lamps outside the entrance
   const promenade = new THREE.Mesh(
     new THREE.PlaneGeometry(30, 5.4),
@@ -281,12 +307,27 @@ export function createBuilding(scene) {
   promenade.receiveShadow = true;
   group.add(promenade);
 
+  const road = new THREE.Mesh(
+    new THREE.PlaneGeometry(60, 7),
+    new THREE.MeshStandardMaterial({ color: '#4a4a4c', roughness: 0.95 })
+  );
+  road.rotation.x = -Math.PI / 2;
+  road.position.set(0, 0.005, HALL.minZ - 9.5);
+  road.receiveShadow = true;
+  group.add(road);
+  const kerb = new THREE.Mesh(
+    new THREE.BoxGeometry(60, 0.14, 0.3),
+    new THREE.MeshStandardMaterial({ color: '#b4ada2', roughness: 0.9 })
+  );
+  kerb.position.set(0, 0.07, HALL.minZ - 5.9);
+  group.add(kerb);
+
   const lampPostMat = new THREE.MeshStandardMaterial({ color: '#3b3630', roughness: 0.7, metalness: 0.3 });
   const lampGlobeMat = new THREE.MeshStandardMaterial({
     color: '#fff3d6', emissive: new THREE.Color('#ffd79a'), emissiveIntensity: 0.6, roughness: 0.6,
   });
   lampMaterials.push(lampGlobeMat);
-  for (const lx of [-9, -3.5, 3.5, 9]) {
+  for (const lx of [-14.5, 14.5]) {
     const lz = HALL.minZ - 4.6;
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 4.2, 10), lampPostMat);
     pole.position.set(lx, 2.1, lz);

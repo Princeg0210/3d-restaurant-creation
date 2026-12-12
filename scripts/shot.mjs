@@ -9,15 +9,16 @@ const want = process.argv.slice(2);
 fs.mkdirSync(OUT, { recursive: true });
 
 const SHOTS = {
-  entrance:   { name: '01-entrance-day', mood: 'day', view: [0, -19, Math.PI, 0.02] },
-  hallDay:    { name: '02-hall-day', mood: 'day', view: [0.5, -6.0, Math.PI, -0.02] },
-  hallSunset: { name: '03-hall-sunset', mood: 'sunset', view: [0.5, -6.0, Math.PI, -0.02] },
+  entrance:   { name: '01-entrance-day', mood: 'day', view: [0, -15.5, Math.PI, 0.07] },
+  hallDay:    { name: '02-hall-day', mood: 'day', view: [0.5, -6.0, Math.PI, -0.08] },
+  hallSunset: { name: '03-hall-sunset', mood: 'sunset', view: [0.5, -6.0, Math.PI, -0.08] },
   night:      { name: '04-hall-night', mood: 'night', view: [2.0, 3.0, Math.PI * 0.92, -0.02] },
   seatbar:    { name: '05-seatbar', mood: 'sunset', view: [1.0, 2.6, Math.PI, -0.06], seat: 'H5' },
   floorplan:  { name: '06-floorplan', mood: 'sunset', view: [1.0, 2.6, Math.PI, -0.06], plan: true },
   booking:    { name: '07-booking-sheet', mood: 'sunset', view: [1.0, 2.6, Math.PI, -0.06], book: 'H2' },
   terrace:    { name: '08-terrace-day', mood: 'day', view: [1.0, 8.6, Math.PI, -0.02] },
   bar:        { name: '09-bar-night', mood: 'night', view: [-8.5, -1.5, Math.PI * 0.5, 0.0] },
+  confirmed:  { name: '10-confirmation', mood: 'sunset', view: [1.0, 2.6, Math.PI, -0.06], confirm: 'H2' },
 };
 
 const errors = [];
@@ -50,11 +51,21 @@ for (const key of keys) {
   const ts = Date.now();
   await page.evaluate((cfg) => {
     const app = window.app;
+    document.querySelectorAll('.sheet-backdrop.visible, .plan-backdrop.visible').forEach((el) => el.classList.remove('visible'));
+    const sb = document.querySelector('.seatbar');
+    if (sb) sb.classList.remove('visible');
     if (cfg.mood) app.setPresetNow(cfg.mood);
     if (cfg.view) app.view(...cfg.view);
     if (cfg.seat) app.seat(cfg.seat);
     if (cfg.book) app.book(cfg.book);
     if (cfg.plan) app.plan();
+    if (cfg.confirm) {
+      app.book(cfg.confirm);
+      const form = document.querySelector('.sheet-form');
+      form.querySelector('[name=name]').value = 'Test Guest';
+      form.querySelector('[name=phone]').value = '+91 90000 00000';
+      form.dispatchEvent(new Event('submit', { cancelable: true }));
+    }
     app.freeze();
   }, s);
   const file = path.join(OUT, s.name + '.png');
