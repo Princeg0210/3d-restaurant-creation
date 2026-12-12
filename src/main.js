@@ -11,7 +11,7 @@ import { SeatBar } from './ui/seatBar.js';
 import { BookingSheet } from './ui/booking.js';
 import { FloorPlan } from './ui/floorPlan.js';
 import { createJoystick } from './ui/joystick.js';
-import { tableById } from './data/tables.js';
+import { tableById, TABLES } from './data/tables.js';
 import { PostFx, parseFxFlags } from './postfx/composer.js';
 
 const container = document.getElementById('scene');
@@ -45,8 +45,8 @@ const postfx = new PostFx({ renderer, scene, camera, flags: fxFlags });
 const booking = new BookingSheet({ onClose: () => {} });
 
 const seatBar = new SeatBar({
-  onReserve: (table) => booking.open(table),
-  onSelect: (table) => selectTable(table),
+  onReserve: (table, seat) => booking.open(table, seat),
+  onSelect: (table, seat) => selectTable(table, seat),
 });
 
 const plan = new FloorPlan({ onSelect: (table) => selectTable(table) });
@@ -59,12 +59,12 @@ const picker = new Picker({
   floor: world.floor,
   sea: world.sea,
   tooltipEl: document.getElementById('tooltip'),
-  onSelect: (table) => selectTable(table),
+  onSelect: (table, seat) => selectTable(table, seat),
 });
 
-function selectTable(table) {
+function selectTable(table, seat = null) {
   if (intro && intro.active) return;
-  seatBar.show(table);
+  seatBar.show(table, seat);
 }
 
 // scroll to step inside: street view -> through the door -> walker takes over
@@ -172,7 +172,9 @@ window.app = {
     if (intro.active) intro.finish();
     walker.teleport(x, z, yaw, pitch);
   },
-  seat: (id) => { const t = tableById(id); if (t) { selectTable(t); return t.id; } return null; },
+  seatInfo: (id) => tableById(id),
+  tables: () => TABLES,
+  seat: (id, seat = null) => { const t = tableById(id); if (t) { selectTable(t, seat); return t.id; } return null; },
   plan: () => plan.open(),
   book: (id) => { const t = tableById(id); if (t) booking.open(t); },
   walker,

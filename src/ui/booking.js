@@ -156,11 +156,12 @@ export class BookingSheet {
     });
   }
 
-  open(table) {
+  open(table, seat = null) {
+    this.seat = seat;
     this.table = table;
     const zone = zoneById(table.zone);
     this.el.querySelector('.stub-zone').textContent = zone.name;
-    this.el.querySelector('.stub-title').textContent = 'Table ' + table.id;
+    this.el.querySelector('.stub-title').textContent = 'Table ' + table.id + (seat ? ' · Seat ' + seat : '');
     this.el.querySelector('.stub-blurb').textContent = zone.blurb;
     this.el.querySelector('.stub-table').textContent = table.id;
     this.el.querySelector('.stub-seats').textContent = table.seats;
@@ -189,6 +190,7 @@ export class BookingSheet {
     const booking = {
       reference: reference(),
       tableId: this.table.id,
+      seat: this.seat || null,
       zone: this.table.zone,
       date: data.get('date'),
       time: timeLabel,

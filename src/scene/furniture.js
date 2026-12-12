@@ -259,7 +259,7 @@ export function createFurniture(scene) {
       }
       chair.position.set(cx, 0, cz);
       chair.rotation.y = Math.atan2(-cx, -cz);
-      chair.traverse((o) => { if (o.isMesh) o.userData.tableId = table.id; });
+      chair.traverse((o) => { if (o.isMesh) { o.userData.tableId = table.id; o.userData.seat = i + 1; } });
       tg.add(chair);
       hits.push(...chair.children.filter((c) => c.isMesh));
     }

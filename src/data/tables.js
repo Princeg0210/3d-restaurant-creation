@@ -37,7 +37,7 @@ export const TABLES = [
   { id: 'H3', zone: 'hall', x: 6.5, z: -3.0, seats: 4, minSpend: 4500, shape: 'round', available: false },
   { id: 'H4', zone: 'hall', x: -2.5, z: 1.2, seats: 4, minSpend: 4500, shape: 'round', available: true },
   { id: 'H5', zone: 'hall', x: 2.0, z: 1.2, seats: 4, minSpend: 4500, shape: 'round', available: true },
-  { id: 'H6', zone: 'hall', x: 6.5, z: 1.2, seats: 6, minSpend: 6500, shape: 'round', available: true },
+  { id: 'H6', zone: 'hall', x: 6.5, z: 1.2, seats: 6, minSpend: 6500, shape: 'round', available: true, takenSeats: [3] },
 
   // Sea Window — 2-seat tub chairs on the glass
   { id: 'W1', zone: 'window', x: -1.5, z: 6.3, seats: 2, minSpend: 5500, shape: 'square', available: true },
@@ -68,3 +68,10 @@ export const tableById = (id) => TABLES.find((t) => t.id === id);
 export const freeCount = (zoneId) => TABLES.filter((t) => t.zone === zoneId && t.available).length;
 
 export const inr = (n) => '₹' + n.toLocaleString('en-IN');
+
+/** A seat is taken when the whole table is booked, or it is one of the taken seats. */
+export const seatTaken = (table, seat) => {
+  if (!table) return true;
+  if (!table.available) return true;
+  return (table.takenSeats || []).includes(seat);
+};

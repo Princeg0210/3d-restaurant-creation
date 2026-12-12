@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { tableById, zoneById } from '../data/tables.js';
+import { tableById, zoneById, seatTaken } from '../data/tables.js';
 import { inr } from '../data/tables.js';
 
 /**
@@ -61,21 +61,25 @@ export class Picker {
     const hit = this.raycaster.intersectObjects(this.hits, false)[0];
     if (!hit) return null;
     const id = hit.object.userData.tableId;
-    return id ? tableById(id) : null;
+    if (!id) return null;
+    const table = tableById(id);
+    if (!table) return null;
+    const seat = hit.object.userData.seat || null;
+    return { table, seat };
   }
 
   handleClick(e) {
     this.setPointer(e);
-    const table = this.raycastTable();
-    if (table) {
-      this.onSelect(table);
+    const hit = this.raycastTable();
+    if (hit) {
+      this.onSelect(hit.table, hit.seat);
       return;
     }
     // otherwise walk to the clicked floor point
     this.raycaster.setFromCamera(this.pointer, this.camera);
     const targets = [this.floor].filter(Boolean);
-    const hit = this.raycaster.intersectObjects(targets, false)[0];
-    if (hit) this.walker.walkTo(hit.point);
+    const floorHit = this.raycaster.intersectObjects(targets, false)[0];
+    if (floorHit) this.walker.walkTo(floorHit.point);
   }
 
   update(dt) {
@@ -83,23 +87,30 @@ export class Picker {
     this.hoverTimer += dt;
     if (this.hoverTimer < 0.08) return;
     this.hoverTimer = 0;
-    const table = this.raycastTable();
-    if (table !== this.hovered) {
-      this.hovered = table;
-      this.showTooltip(table);
+    const hit = this.raycastTable();
+    const key = hit ? hit.table.id + ':' + (hit.seat || 0) : null;
+    if (key !== this.hovered) {
+      this.hovered = key;
+      this.showTooltip(hit);
     }
   }
 
-  showTooltip(table) {
+  showTooltip(hit) {
     if (!this.tooltip) return;
-    if (!table) {
+    if (!hit) {
       this.tooltip.classList.remove('visible');
       return;
     }
+    const table = hit.table;
     const zone = zoneById(table.zone);
+    const seatLine = hit.seat
+      ? '<span class="seat-line">Seat ' + hit.seat + ' · ' +
+        (seatTaken(table, hit.seat) ? 'taken' : 'free') + '</span>'
+      : '';
     this.tooltip.innerHTML =
       '<strong>' + zone.name + ' · Table ' + table.id + '</strong>' +
       '<span>' + table.seats + ' seats · ' + inr(table.minSpend) + ' min spend</span>' +
+      seatLine +
       '<span class="' + (table.available ? 'free' : 'taken') + '">' +
       (table.available ? 'Free' : 'Occupied') + '</span>';
     this.tooltip.classList.add('visible');
