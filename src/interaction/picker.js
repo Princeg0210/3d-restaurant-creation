@@ -34,6 +34,7 @@ export class Picker {
       const moved = Math.abs(e.clientX - this.downX) + Math.abs(e.clientY - this.downY);
       const held = performance.now() - this.downT;
       if (moved > 8 || held > 900) return; // that was a look-drag, not a click
+      this.setPointer(e); // a tap with no pointermove first (touch) still needs the position
       this.handleClick(e);
     });
     dom.addEventListener('pointermove', (e) => {

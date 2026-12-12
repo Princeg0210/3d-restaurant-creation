@@ -33,7 +33,9 @@ function analyse(file) {
 }
 
 const runs = [];
-for (const vp of [{ name: 'desktop', width: 1600, height: 900 }, { name: 'phone', width: 390, height: 844 }]) {
+const VPS = (process.env.VIEWPORTS || 'desktop,phone').split(',');
+const ALL_VPS = [{ name: 'desktop', width: 1600, height: 900 }, { name: 'phone', width: 390, height: 844 }];
+for (const vp of ALL_VPS.filter((v) => VPS.includes(v.name))) {
   const page = await browser.newPage();
   const errors = [];
   const failed = [];

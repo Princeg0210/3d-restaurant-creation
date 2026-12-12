@@ -21,6 +21,7 @@ export class Walker {
     this.pitch = -0.04;
     this.position = new THREE.Vector3(SPAWN.x, this.eyeHeight, SPAWN.z);
     this.target = null; // click-to-walk destination
+    this.stick = { x: 0, y: 0 }; // on-screen joystick, touch only
 
     this.keys = new Set();
     this.dragging = false;
@@ -102,6 +103,11 @@ export class Walker {
     if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) forward -= 1;
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) strafe += 1;
     if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) strafe -= 1;
+    // on-screen joystick (touch): push up to walk forward
+    if (this.stick.x || this.stick.y) {
+      forward -= this.stick.y;
+      strafe += this.stick.x;
+    }
 
     if (forward || strafe) {
       const len = Math.hypot(forward, strafe) || 1;

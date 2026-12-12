@@ -9,6 +9,7 @@ import { Picker } from './interaction/picker.js';
 import { SeatBar } from './ui/seatBar.js';
 import { BookingSheet } from './ui/booking.js';
 import { FloorPlan } from './ui/floorPlan.js';
+import { createJoystick } from './ui/joystick.js';
 import { tableById } from './data/tables.js';
 import { PostFx, parseFxFlags } from './postfx/composer.js';
 
@@ -77,12 +78,18 @@ const intro = new Intro({
 });
 if (intro.active && hintEl) hintEl.classList.remove('ready');
 
-// touch devices get touch instructions instead of WASD
-if (hintEl && (('ontouchstart' in window) || navigator.maxTouchPoints > 0)) {
-  hintEl.innerHTML =
-    '<span><b>Drag</b> to look</span>' +
-    '<span><b>Tap the floor</b> to walk there</span>' +
-    '<span><b>Tap a table</b> to book it</span>';
+// touch devices get an on-screen walk pad and touch instructions
+const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+let joystick = null;
+if (isTouch) {
+  document.body.classList.add('touch');
+  joystick = createJoystick(walker);
+  if (hintEl) {
+    hintEl.innerHTML =
+      '<span><b>Walk pad</b> bottom left</span>' +
+      '<span><b>Drag</b> to look around</span>' +
+      '<span><b>Tap a table</b> to book it</span>';
+  }
 }
 
 // mood switch
@@ -145,6 +152,16 @@ window.app = {
   flags: postfx.flags,
   setFlags: (patch) => postfx.setFlags(patch),
   freeze: () => { renderer.setAnimationLoop(null); postfx.render(0.016, sunDir); },
+  // advance one frame by hand (headless browsers pause requestAnimationFrame)
+  tick: (dt = 1 / 60) => {
+    if (intro.active) intro.update(dt);
+    walker.update(dt);
+    moods.update(dt, walker.position);
+    picker.update(dt);
+    sunDir.copy(moods.sun.position).normalize();
+    postfx.render(dt, sunDir);
+    frames++;
+  },
   resume: () => renderer.setAnimationLoop(loop),
   renderOnce: () => postfx.render(0.016, sunDir),
   mood: () => moods.mood,
@@ -156,6 +173,7 @@ window.app = {
   plan: () => plan.open(),
   book: (id) => { const t = tableById(id); if (t) booking.open(t); },
   walker,
+  joystick: () => joystick,
   moods,
   world,
   renderer,

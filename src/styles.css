@@ -542,3 +542,51 @@ html, body {
   .intro-line { font-size: 13px; }
   .intro-enter { width: 100%; padding: 16px 20px; }
 }
+
+/* ---------- on-screen walk pad (touch) ---------- */
+.joystick {
+  position: fixed;
+  left: 20px;
+  bottom: 24px;
+  width: 118px;
+  height: 118px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 24;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+body.touch .joystick { display: flex; }
+.joystick-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(216, 184, 120, 0.4);
+  background: radial-gradient(circle at 50% 45%, rgba(24, 19, 14, 0.55), rgba(24, 19, 14, 0.28));
+  backdrop-filter: blur(6px);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+.joystick-knob {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #f0dcb4, #c9a86c);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+  transition: transform 90ms ease-out;
+}
+.joystick.active .joystick-knob { transition: none; }
+.joystick-label {
+  position: absolute;
+  bottom: -18px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+body.touch .hint { bottom: 152px; max-width: 60vw; }
