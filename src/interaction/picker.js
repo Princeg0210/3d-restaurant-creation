@@ -32,8 +32,9 @@ export class Picker {
     });
     dom.addEventListener('pointerup', (e) => {
       const moved = Math.abs(e.clientX - this.downX) + Math.abs(e.clientY - this.downY);
-      const held = performance.now() - this.downT;
-      if (moved > 8 || held > 900) return; // that was a look-drag, not a click
+      // a press that did not move is a tap, even if a slow frame delays the
+      // pointerup past a second (which happens on phones under load)
+      if (moved > 8) return; // that was a look-drag, not a click
       this.setPointer(e); // a tap with no pointermove first (touch) still needs the position
       this.handleClick(e);
     });
