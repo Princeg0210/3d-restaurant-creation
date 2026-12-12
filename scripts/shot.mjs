@@ -1,0 +1,88 @@
+import puppeteer from 'puppeteer-core';
+import fs from 'node:fs';
+import path from 'node:path';
+import { PNG } from 'pngjs';
+
+const URL = process.env.APP_URL || 'http://127.0.0.1:5173/';
+const OUT = process.env.OUT_DIR || '/downloads/shots';
+const want = process.argv.slice(2);
+fs.mkdirSync(OUT, { recursive: true });
+
+const SHOTS = {
+  entrance:   { name: '01-entrance-day', mood: 'day', view: [0, -19, Math.PI, 0.02] },
+  hallDay:    { name: '02-hall-day', mood: 'day', view: [0.5, -6.0, Math.PI, -0.02] },
+  hallSunset: { name: '03-hall-sunset', mood: 'sunset', view: [0.5, -6.0, Math.PI, -0.02] },
+  night:      { name: '04-hall-night', mood: 'night', view: [2.0, 3.0, Math.PI * 0.92, -0.02] },
+  seatbar:    { name: '05-seatbar', mood: 'sunset', view: [1.0, 2.6, Math.PI, -0.06], seat: 'H5' },
+  floorplan:  { name: '06-floorplan', mood: 'sunset', view: [1.0, 2.6, Math.PI, -0.06], plan: true },
+  booking:    { name: '07-booking-sheet', mood: 'sunset', view: [1.0, 2.6, Math.PI, -0.06], book: 'H2' },
+  terrace:    { name: '08-terrace-day', mood: 'day', view: [1.0, 8.6, Math.PI, -0.02] },
+  bar:        { name: '09-bar-night', mood: 'night', view: [-8.5, -1.5, Math.PI * 0.5, 0.0] },
+};
+
+const errors = [];
+const browser = await puppeteer.launch({
+  executablePath: '/usr/bin/google-chrome',
+  headless: 'new',
+  args: [
+    '--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage',
+    '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
+    '--hide-scrollbars', '--force-device-scale-factor=1',
+  ],
+});
+const page = await browser.newPage();
+await page.setViewport({ width: 1600, height: 900, deviceScaleFactor: 1 });
+page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+page.on('requestfailed', (r) => errors.push('requestfailed: ' + r.url() + ' ' + (r.failure()?.errorText || '')));
+
+const t0 = Date.now();
+await page.goto(URL, { waitUntil: 'networkidle2', timeout: 60000 });
+await page.waitForFunction('window.app && window.app.frames() > 6', { timeout: 60000 });
+const readyMs = Date.now() - t0;
+const size = await page.evaluate(() => [window.innerWidth, window.innerHeight]);
+
+const keys = want.length ? want : Object.keys(SHOTS);
+const report = [];
+for (const key of keys) {
+  const s = SHOTS[key];
+  if (!s) { errors.push('unknown shot ' + key); continue; }
+  const ts = Date.now();
+  await page.evaluate((cfg) => {
+    const app = window.app;
+    if (cfg.mood) app.setPresetNow(cfg.mood);
+    if (cfg.view) app.view(...cfg.view);
+    if (cfg.seat) app.seat(cfg.seat);
+    if (cfg.book) app.book(cfg.book);
+    if (cfg.plan) app.plan();
+    app.freeze();
+  }, s);
+  const file = path.join(OUT, s.name + '.png');
+  await page.screenshot({ path: file });
+  const png = PNG.sync.read(fs.readFileSync(file));
+  const colours = new Set();
+  let sum = 0, sum2 = 0, n = 0;
+  for (let y = 0; y < png.height; y += 5) {
+    for (let x = 0; x < png.width; x += 5) {
+      const i = (png.width * y + x) << 2;
+      const r = png.data[i], g = png.data[i + 1], b = png.data[i + 2];
+      colours.add((r >> 3) + ',' + (g >> 3) + ',' + (b >> 3));
+      const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      sum += lum; sum2 += lum * lum; n++;
+    }
+  }
+  const mean = sum / n;
+  report.push({
+    shot: key, file: path.basename(file), px: png.width + 'x' + png.height,
+    colours: colours.size, mean: +mean.toFixed(1),
+    sd: +Math.sqrt(sum2 / n - mean * mean).toFixed(1), ms: Date.now() - ts,
+  });
+}
+const frames = await page.evaluate(() => window.app.frames());
+await browser.close();
+
+console.log(JSON.stringify({ readyMs, frames, innerSize: size, errors, report }, null, 2));
+const blank = report.filter((r) => r.colours < 40 || r.sd < 6);
+if (errors.length) { console.error('FAIL: console/page errors'); process.exit(1); }
+if (blank.length) { console.error('FAIL: blank-looking frames: ' + blank.map((b) => b.shot).join(', ')); process.exit(1); }
+console.log('OK: all frames rendered with detail, no console errors');

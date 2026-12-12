@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Terrace — walk in and book a table</title>
+    <meta name="description" content="Walk through The Terrace in 3D, pick a table and reserve it." />
+  </head>
+  <body>
+    <div id="scene"></div>
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-name">The Terrace</span>
+        <span class="brand-sub">Seaside bar &amp; kitchen</span>
+      </div>
+      <div class="moods" role="group" aria-label="Lighting mood">
+        <button type="button" data-mood="day">Day</button>
+        <button type="button" data-mood="sunset" class="on">Sunset</button>
+        <button type="button" data-mood="night">Night</button>
+      </div>
+      <button type="button" class="plan-btn" id="planBtn">Floor plan</button>
+    </header>
+
+    <div class="hint">
+      <span><b>WASD</b> or arrows to walk</span>
+      <span><b>Drag</b> to look</span>
+      <span><b>Click the floor</b> to walk there</span>
+      <span><b>Shift</b> to run</span>
+      <span>Click a table to book it</span>
+    </div>
+
+    <div id="tooltip" class="tooltip"></div>
+    <div id="loading" class="loading">Setting the tables…</div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
