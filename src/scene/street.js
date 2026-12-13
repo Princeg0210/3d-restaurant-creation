@@ -186,10 +186,12 @@ let palmFrondMat;
  * non-commercial demo. Each logo is drawn on its own signage colour and fitted
  * to the fascia panel it hangs on, so nothing runs off the board.
  */
+const LOGO_BASE = `${import.meta.env.BASE_URL}logos/`;
+
 const BRAND_ART = {
-  mcdonalds: { src: '/logos/mcdonalds.png', bg: '#d52b1e', aspect: 1200 / 909, fill: 0.92 },
-  burgerking: { src: '/logos/burgerking.png', bg: '#ffffff', aspect: 1162 / 1269, fill: 0.94 },
-  dominos: { src: '/logos/dominos.png', bg: '#ffffff', aspect: 1400 / 293, fill: 0.94 },
+  mcdonalds: { src: `${LOGO_BASE}mcdonalds.png`, bg: '#d52b1e', aspect: 1200 / 909, fill: 0.92 },
+  burgerking: { src: `${LOGO_BASE}burgerking.png`, bg: '#ffffff', aspect: 1162 / 1269, fill: 0.94 },
+  dominos: { src: `${LOGO_BASE}dominos.png`, bg: '#ffffff', aspect: 1400 / 293, fill: 0.94 },
 };
 
 function brandSign(kind) {
@@ -611,17 +613,51 @@ export function createStreet(scene) {
     colliders.push({ minX: x - 0.55, maxX: x + 0.55, minZ: HALL.minZ - 3.15, maxZ: HALL.minZ - 2.05 });
   }
 
-  // ---- parked cars on the far side
+  // ---- parked cars along the kerb: procedural low-poly bodies with a bonnet,
+  // cabin, glazing, lamps and four wheels sitting on the tarmac. Three shapes
+  // (hatch, saloon, SUV) and mixed colours, so the row does not look cloned.
+  const CARS = [
+    { x: -19.5, type: 'saloon', colour: '#8d3b34' },
+    { x: -13.5, type: 'hatch', colour: '#d8d3c6' },
+    { x: -7.0, type: 'suv', colour: '#2f4a63' },
+    { x: 2.0, type: 'saloon', colour: '#3c5a44' },
+    { x: 9.5, type: 'hatch', colour: '#b9b2a4' },
+    { x: 21.0, type: 'suv', colour: '#5a4a63' },
+  ];
+  const SHAPE = {
+    hatch: { len: 3.7, bodyH: 0.5, bodyY: 0.62, cabLen: 1.9, cabH: 0.58, cabY: 1.14, cabOff: -0.15 },
+    saloon: { len: 4.35, bodyH: 0.52, bodyY: 0.64, cabLen: 2.05, cabH: 0.56, cabY: 1.17, cabOff: -0.25 },
+    suv: { len: 4.4, bodyH: 0.62, bodyY: 0.72, cabLen: 2.5, cabH: 0.66, cabY: 1.36, cabOff: -0.2 },
+  };
   const carBodies = [];
   const carCabins = [];
-  const carColours = ['#8d3b34', '#2f4a63', '#c9c3b6', '#3c5a44'];
-  [[-19, carColours[0]], [-7.5, carColours[1]], [9, carColours[2]], [21, carColours[3]]].forEach(([x, col], i) => {
-    carBodies.push({ x, y: 0.62, z: FAR_PAVE_Z + 2.1, sx: 4.2, sy: 0.9, sz: 1.9, colour: new THREE.Color(col) });
-    carCabins.push({ x: x - 0.2, y: 1.28, z: FAR_PAVE_Z + 2.1, sx: 2.2, sy: 0.62, sz: 1.7, colour: new THREE.Color(col).multiplyScalar(0.85) });
-  });
-  const carBodyMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.45, metalness: 0.4 });
+  const carGlass = [];
+  const carWheels = [];
+  const carLamps = [];
+  for (const c of CARS) {
+    const sh = SHAPE[c.type];
+    const z = FAR_PAVE_Z + 2.0;
+    const col = new THREE.Color(c.colour);
+    carBodies.push({ x: c.x, y: sh.bodyY, z, sx: sh.len, sy: sh.bodyH, sz: 1.8, colour: col });
+    carCabins.push({ x: c.x + sh.cabOff, y: sh.cabY, z, sx: sh.cabLen, sy: sh.cabH, sz: 1.64, colour: col.clone().multiplyScalar(0.92) });
+    carGlass.push({ x: c.x + sh.cabOff, y: sh.cabY + 0.02, z, sx: sh.cabLen - 0.22, sy: sh.cabH - 0.16, sz: 1.68, colour: new THREE.Color('#26333c') });
+    for (const dx of [-sh.len / 2 + 0.75, sh.len / 2 - 0.85]) {
+      for (const dz of [-0.84, 0.84]) carWheels.push({ x: c.x + dx, y: 0.32, z: z + dz });
+    }
+    for (const dz of [-0.58, 0.58]) {
+      carLamps.push({ x: c.x + sh.len / 2 - 0.03, y: sh.bodyY + 0.08, z: z + dz, sx: 0.1, sy: 0.16, sz: 0.3, colour: new THREE.Color('#fff4d2') });
+      carLamps.push({ x: c.x - sh.len / 2 + 0.03, y: sh.bodyY + 0.08, z: z + dz, sx: 0.1, sy: 0.14, sz: 0.26, colour: new THREE.Color('#8f1f18') });
+    }
+  }
+  const carBodyMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.42, metalness: 0.35 });
   group.add(instanced(new THREE.BoxGeometry(1, 1, 1), carBodyMat, carBodies));
   group.add(instanced(new THREE.BoxGeometry(1, 1, 1), carBodyMat, carCabins));
+  const carGlassMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.16, metalness: 0.55 });
+  group.add(instanced(new THREE.BoxGeometry(1, 1, 1), carGlassMat, carGlass, { shadow: false }));
+  const tyreMat = new THREE.MeshStandardMaterial({ color: '#211f1d', roughness: 0.95 });
+  group.add(instanced(new THREE.CylinderGeometry(0.32, 0.32, 0.24, 12).rotateX(Math.PI / 2), tyreMat, carWheels));
+  const lampMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.35, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.25 });
+  group.add(instanced(new THREE.BoxGeometry(1, 1, 1), lampMat, carLamps, { shadow: false }));
 
   // ---- beach umbrellas on the sand side
   const poleMat = new THREE.MeshStandardMaterial({ color: '#d8d2c4', roughness: 0.8 });

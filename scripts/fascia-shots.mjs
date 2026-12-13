@@ -8,8 +8,8 @@ await p.waitForFunction('window.app && window.app.frames() > 6', { timeout: 6000
 await new Promise((r) => setTimeout(r, 2500));
 const views = [
 
-  ['118-row-wide-v2', 3.5, -13.2, 0, 0.1],
-  ['119-dom-fascia', 13, -16.0, 0, 0.13],
+  ['122-car-live', 6, -14.6, -0.42, -0.02],
+  ['123-car-live2', -6, -15.4, 0.5, -0.03],
 
 ];
 for (const [name, x, z, yaw, pitch] of views) {
