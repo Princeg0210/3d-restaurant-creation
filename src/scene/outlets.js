@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OUTLETS } from '../data/outletMenus.js';
+import { loadBrandLogo, drawLogoContained } from '../data/brandLogos.js';
 import { createOutletKiosk } from './outletKiosk.js';
 
 /**
@@ -37,68 +38,87 @@ function fitText(ctx, text, maxW, maxSize, minSize, weight = '600') {
 function boardTexture(outlet) {
   const c = document.createElement('canvas');
   c.width = 1024;
-  c.height = 420;
+  c.height = 350;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#14100c';
-  ctx.fillRect(0, 0, 1024, 420);
-  ctx.fillStyle = outlet.accent;
-  ctx.fillRect(0, 0, 1024, 74);
-  ctx.fillStyle = '#ffffff';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  const brand = fitText(ctx, outlet.name, 420, 44, 28, '700');
-  ctx.font = `700 ${brand.size}px Inter, system-ui, sans-serif`;
-  ctx.fillText(brand.text, 34, 39);
-  ctx.font = '500 19px Inter, system-ui, sans-serif';
-  ctx.textAlign = 'right';
-  ctx.fillText('ORDER HERE · ALL PRICES IN ₹', 990, 40);
-  ctx.textAlign = 'left';
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
 
-  const items = outlet.menu.slice(0, 10);
-  const rows = Math.ceil(items.length / 2);
-  const M = 34; // outer margin
-  const GUT = 44; // gutter between the two columns
-  const colW = (1024 - M * 2 - GUT) / 2;
-  const top = 104;
-  const rowH = (420 - top - 16) / rows;
+  const M = 34;
+  const HEAD = 64;
+  const innerL = M;
+  const innerR = 1024 - M;
+  const innerT = HEAD + 10;
+  const innerB = 350 - 18;
 
-  items.forEach((item, i) => {
-    const col = Math.floor(i / rows);
-    const row = i % rows;
-    const x = M + col * (colW + GUT);
-    const y = top + row * rowH;
+  const paint = (logo) => {
+    ctx.fillStyle = '#14100c';
+    ctx.fillRect(0, 0, 1024, 350);
+    ctx.fillStyle = outlet.accent;
+    ctx.fillRect(0, 0, 1024, HEAD);
 
-    // veg / non-veg mark
-    ctx.fillStyle = item.veg ? '#3f9d52' : '#d94a32';
-    ctx.fillRect(x, y + 9, 12, 12);
-
-    // price on the right of the column, measured so the title can shrink to fit
-    const priceText = '₹' + item.price;
-    ctx.font = '700 21px Inter, system-ui, sans-serif';
-    const priceW = ctx.measureText(priceText).width;
-    const titleMax = colW - 22 - priceW - 20;
-
-    const title = fitText(ctx, item.title, titleMax, 22, 14, '600');
-    ctx.fillStyle = '#f6efe1';
-    ctx.font = `600 ${title.size}px Inter, system-ui, sans-serif`;
-    ctx.fillText(title.text, x + 22, y + 18);
-
-    const note = fitText(ctx, item.note, colW - 22, 16, 11, '400');
-    ctx.fillStyle = '#b9ae9c';
-    ctx.font = `400 ${note.size}px Inter, system-ui, sans-serif`;
-    ctx.fillText(note.text, x + 22, y + 40);
-
-    ctx.fillStyle = outlet.accent2;
-    ctx.font = '700 21px Inter, system-ui, sans-serif';
+    ctx.textBaseline = 'middle';
+    if (logo) {
+      drawLogoContained(ctx, logo, M, 4, 230, HEAD - 8);
+    } else {
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'left';
+      const brand = fitText(ctx, outlet.name, 380, 40, 24, '700');
+      ctx.font = `700 ${brand.size}px Inter, system-ui, sans-serif`;
+      ctx.fillText(brand.text, M, HEAD / 2);
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '500 17px Inter, system-ui, sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText(priceText, x + colW, y + 20);
+    ctx.fillText('ORDER HERE · ALL PRICES IN ₹', innerR, HEAD / 2 + 1);
     ctx.textAlign = 'left';
-  });
 
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
+    const items = outlet.menu.slice(0, 10);
+    const rows = Math.ceil(items.length / 2);
+    const GUT = 40;
+    const colW = (innerR - innerL - GUT) / 2;
+    const rowH = (innerB - innerT) / rows;
+    const titlePx = Math.max(13, Math.min(21, rowH * 0.4));
+    const notePx = Math.max(10, Math.min(15, rowH * 0.28));
+    const pricePx = Math.max(13, Math.min(21, rowH * 0.4));
+
+    items.forEach((item, i) => {
+      const col = Math.floor(i / rows);
+      const row = i % rows;
+      const x = innerL + col * (colW + GUT);
+      const y = innerT + row * rowH;
+
+      ctx.fillStyle = item.veg ? '#3f9d52' : '#d94a32';
+      ctx.fillRect(x, y + rowH * 0.22, 11, 11);
+
+      const priceText = '₹' + item.price;
+      ctx.font = `700 ${pricePx}px Inter, system-ui, sans-serif`;
+      const priceW = ctx.measureText(priceText).width;
+      const titleMax = colW - 20 - priceW - 16;
+
+      const title = fitText(ctx, item.title, titleMax, titlePx, 11, '600');
+      ctx.fillStyle = '#f6efe1';
+      ctx.font = `600 ${title.size}px Inter, system-ui, sans-serif`;
+      ctx.fillText(title.text, x + 20, y + rowH * 0.32);
+
+      const note = fitText(ctx, item.note, colW - 20, notePx, 9, '400');
+      ctx.fillStyle = '#b9ae9c';
+      ctx.font = `400 ${note.size}px Inter, system-ui, sans-serif`;
+      ctx.fillText(note.text, x + 20, y + rowH * 0.72);
+
+      ctx.fillStyle = outlet.accent2;
+      ctx.font = `700 ${pricePx}px Inter, system-ui, sans-serif`;
+      ctx.textAlign = 'right';
+      ctx.fillText(priceText, x + colW, y + rowH * 0.34);
+      ctx.textAlign = 'left';
+    });
+
+    tex.needsUpdate = true;
+  };
+
+  paint(null);
+  loadBrandLogo(outlet.id, paint);
+  return tex;
 }
 
 function tills(group, outlet, x, y, z) {
@@ -210,7 +230,7 @@ export function createOutlets(scene) {
     }
     // brand accent band on the back wall
     const band = new THREE.Mesh(
-      new THREE.PlaneGeometry(w - 0.5, 0.16),
+      new THREE.PlaneGeometry(w - 1.0, 0.16),
       new THREE.MeshStandardMaterial({ color: outlet.accent, roughness: 0.6 })
     );
     band.position.set(x, 2.02, zBack + 0.18);
@@ -226,8 +246,11 @@ export function createOutlets(scene) {
       roughness: 0.6,
     });
     litMaterials.push(boardMat);
-    const board = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w - 1.2, 4.4), 1.8), boardMat);
-    board.position.set(x, 2.9, zBack + 0.2);
+    // the board hangs clear of the ceiling and inside the side walls
+    const boardW = Math.min(w - 1.6, 4.4);
+    const boardH = 1.5;
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(boardW, boardH), boardMat);
+    board.position.set(x, CEIL - 0.18 - boardH / 2, zBack + 0.2);
     g.add(board);
 
     // counter with tills and a tappable top
@@ -250,7 +273,7 @@ export function createOutlets(scene) {
     tills(g, outlet, x, 1.1, zBack + 0.62);
 
     // self-order kiosk beside the counter, facing the door
-    const kiosk = createOutletKiosk(outlet, { x: x - halfW + 0.95, z: zBack + 1.85, yaw: 0.22 });
+    const kiosk = createOutletKiosk(outlet, { x: x - halfW + 1.25, z: zBack + 1.85, yaw: 0.22 });
     g.add(kiosk.group);
     hits.push(...kiosk.hits);
     colliders.push(...kiosk.colliders);

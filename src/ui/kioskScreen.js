@@ -23,6 +23,8 @@ const C = {
 
 const inr = (n) => '₹' + n.toLocaleString('en-IN');
 
+import { loadBrandLogo, drawLogoContained } from '../data/brandLogos.js';
+
 export class KioskScreen {
   constructor(outlet) {
     this.outlet = outlet;
@@ -36,7 +38,12 @@ export class KioskScreen {
     this.canvas.width = W;
     this.canvas.height = H;
     this.ctx = this.canvas.getContext('2d');
+    this.logo = null;
     this.draw();
+    loadBrandLogo(outlet.id, (img) => {
+      this.logo = img;
+      this.draw();
+    });
   }
 
   // ---- cart maths -------------------------------------------------------
@@ -129,13 +136,22 @@ export class KioskScreen {
     // brand header
     ctx.fillStyle = this.outlet.accent;
     ctx.fillRect(0, 0, W, 118);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '700 38px Inter, system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(this.outlet.name, 32, 50);
-    ctx.font = '500 22px Inter, system-ui, sans-serif';
-    ctx.fillText('Self-order', 32, 90);
+    if (this.logo) {
+      drawLogoContained(ctx, this.logo, 24, 14, 250, 90);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '500 24px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('Self-order', W - 28, 60);
+      ctx.textAlign = 'left';
+    } else {
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 38px Inter, system-ui, sans-serif';
+      ctx.fillText(this.outlet.name, 32, 50);
+      ctx.font = '500 22px Inter, system-ui, sans-serif';
+      ctx.fillText('Self-order', 32, 90);
+    }
 
     if (this.state === 'home') this.drawHome();
     else if (this.state === 'menu') this.drawMenu();

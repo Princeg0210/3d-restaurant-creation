@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { KioskScreen } from '../ui/kioskScreen.js';
+import { loadBrandLogo, drawLogoContained } from '../data/brandLogos.js';
 
 /**
  * Self-order kiosk inside an outlet, modelled on the real machines: a portrait
@@ -21,10 +22,9 @@ function bannerTexture(outlet) {
   c.width = 256;
   c.height = 560;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = outlet.accent2 || '#ffc72c';
-  ctx.fillRect(0, 0, 256, 560);
-  ctx.fillStyle = outlet.accent;
-  ctx.fillRect(0, 0, 256, 92);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
 
   const fit = (text, y, maxW, size, weight = 800, colour = '#1d1a16') => {
     let px = size;
@@ -38,16 +38,25 @@ function bannerTexture(outlet) {
     ctx.fillText(text, 128, y);
   };
 
-  // brand strip at the top, then the sign read across the board
-  fit(outlet.name.split(' ')[0].slice(0, 10), 48, 220, 40, 800, '#ffffff');
-  fit('ORDER', 200, 216, 74);
-  fit('HERE', 288, 216, 74);
-  fit('SELF ORDER', 400, 208, 34, 700);
-  fit('TAP TO START', 448, 208, 26, 600, '#3a332a');
+  const paint = (logo) => {
+    ctx.fillStyle = outlet.accent2 || '#ffc72c';
+    ctx.fillRect(0, 0, 256, 560);
+    ctx.fillStyle = outlet.accent;
+    ctx.fillRect(0, 0, 256, 104);
+    if (logo) {
+      drawLogoContained(ctx, logo, 12, 8, 232, 88);
+    } else {
+      fit(outlet.name.split(' ')[0].slice(0, 10), 52, 220, 40, 800, '#ffffff');
+    }
+    fit('ORDER', 220, 216, 74);
+    fit('HERE', 308, 216, 74);
+    fit('SELF ORDER', 412, 208, 34, 700);
+    fit('TAP TO START', 458, 208, 26, 600, '#3a332a');
+    tex.needsUpdate = true;
+  };
 
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  paint(null);
+  loadBrandLogo(outlet.id, paint);
   return tex;
 }
 
