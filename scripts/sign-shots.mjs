@@ -7,8 +7,10 @@ await p.goto(process.env.APP_URL || 'http://127.0.0.1:5173/', { waitUntil: 'domc
 await p.waitForFunction('window.app && window.app.frames() > 3', { timeout: 90000 });
 await new Promise((r) => setTimeout(r, 2000));
 const shots = [
-  ['172-bk-fascia-close', 3.5, -17.0, 0, 0.22],
-  ['173-row-fascia', 3.5, -11.5, 0, 0.14],
+  ['174-mcd-fascia', -5.5, -16.6, 0, 0.22],
+  ['175-bk-fascia', 3.5, -16.6, 0, 0.22],
+  ['176-dom-fascia', 13.0, -16.6, 0, 0.22],
+  ['177-row-fascia', 3.5, -9.5, 0, 0.12],
 ];
 for (const [name, x, z, yaw, pitch] of shots) {
   await p.evaluate((x, z, yaw, pitch) => {

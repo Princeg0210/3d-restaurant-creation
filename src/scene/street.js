@@ -452,7 +452,9 @@ export function createStreet(scene) {
       new THREE.PlaneGeometry(fasciaW - 0.06, fasciaH - 0.06),
       signMat
     );
-    sign.position.set(s.x, fasciaY, SHOP_FRONT_Z + (s.brand ? 0.16 : 0.07));
+    // the sign panel must sit in front of the lit sign box (its face is at
+    // SHOP_FRONT_Z + 0.21), otherwise the box hides the logo completely
+    sign.position.set(s.x, fasciaY, SHOP_FRONT_Z + (s.brand ? 0.26 : 0.07));
     group.add(sign);
     if (s.brand) {
       // lit sign box behind the panel, plus a counter visible through the glass
