@@ -117,9 +117,22 @@ function tills(group, outlet, x, y, z) {
         roughness: 0.3,
       })
     );
+    // a body behind the screen and a stem down to the base, so the lit display
+    // reads as a till rather than a panel floating above the counter
+    const bezel = new THREE.Mesh(
+      new THREE.BoxGeometry(0.4, 0.3, 0.05),
+      new THREE.MeshStandardMaterial({ color: '#232326', roughness: 0.55, metalness: 0.3 })
+    );
+    bezel.position.set(x + dx, y + 0.36, z + 0.03);
+    bezel.rotation.x = -0.35;
+    const stem = new THREE.Mesh(
+      new THREE.BoxGeometry(0.08, 0.3, 0.08),
+      new THREE.MeshStandardMaterial({ color: '#2b2b30', roughness: 0.5, metalness: 0.4 })
+    );
+    stem.position.set(x + dx, y + 0.2, z + 0.02);
     screen.position.set(x + dx, y + 0.36, z + 0.06);
     screen.rotation.x = -0.35;
-    group.add(base, screen);
+    group.add(base, bezel, stem, screen);
   }
 }
 
