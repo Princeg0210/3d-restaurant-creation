@@ -352,14 +352,47 @@ export function createStreet(scene) {
   litMaterials.push(glowMat);
 
   for (const s of shops) {
-    const body = new THREE.Mesh(
-      new THREE.BoxGeometry(s.w, s.h, 7),
-      new THREE.MeshStandardMaterial({ color: s.wall, roughness: 0.9 })
-    );
-    body.position.set(s.x, s.h / 2, SHOP_FRONT_Z - 3.5);
-    body.castShadow = true;
-    body.receiveShadow = true;
-    group.add(body);
+    const bodyMat = new THREE.MeshStandardMaterial({ color: s.wall, roughness: 0.9 });
+    if (s.brand) {
+      // the doorway is cut into the building, not just left out of the
+      // colliders: piers either side, a lintel over the opening, side walls,
+      // mass behind the room and a roof slab
+      const t = 0.3;
+      const doorHalf = 0.95;
+      const frontZ = SHOP_FRONT_Z - t / 2;
+      const pierW = s.w / 2 - doorHalf;
+      for (const side of [-1, 1]) {
+        const pier = new THREE.Mesh(new THREE.BoxGeometry(pierW, s.h, t), bodyMat);
+        pier.position.set(s.x + side * (doorHalf + pierW / 2), s.h / 2, frontZ);
+        pier.castShadow = true;
+        pier.receiveShadow = true;
+        group.add(pier);
+      }
+      const lintelH = s.h - 2.1;
+      const overDoor = new THREE.Mesh(new THREE.BoxGeometry(doorHalf * 2, lintelH, t), bodyMat);
+      overDoor.position.set(s.x, 2.1 + lintelH / 2, frontZ);
+      group.add(overDoor);
+      for (const side of [-1, 1]) {
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(t, s.h, 7), bodyMat);
+        wall.position.set(s.x + side * (s.w / 2 - t / 2), s.h / 2, SHOP_FRONT_Z - 3.5);
+        wall.castShadow = true;
+        group.add(wall);
+      }
+      const backMass = new THREE.Mesh(new THREE.BoxGeometry(s.w, s.h, 2.4), bodyMat);
+      backMass.position.set(s.x, s.h / 2, SHOP_FRONT_Z - 5.8);
+      backMass.castShadow = true;
+      group.add(backMass);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(s.w, 0.3, 7), bodyMat);
+      roof.position.set(s.x, s.h - 0.15, SHOP_FRONT_Z - 3.5);
+      roof.castShadow = true;
+      group.add(roof);
+    } else {
+      const body = new THREE.Mesh(new THREE.BoxGeometry(s.w, s.h, 7), bodyMat);
+      body.position.set(s.x, s.h / 2, SHOP_FRONT_Z - 3.5);
+      body.castShadow = true;
+      body.receiveShadow = true;
+      group.add(body);
+    }
     if (s.brand) {
       const outlet = outletById(s.brand);
       if (outlet) outlet.spot = { x: s.x, w: s.w };
@@ -376,8 +409,20 @@ export function createStreet(scene) {
     // shopfront: lit glass behind a dark frame and a few mullions
     if (s.brand) {
       const paneW = (s.w - 1.4 - 1.8) / 2;
+      const glassMat = new THREE.MeshStandardMaterial({
+        color: '#e6f2f4',
+        roughness: 0.05,
+        metalness: 0.1,
+        transparent: true,
+        opacity: 0.16,
+        emissive: new THREE.Color('#ffe9c4'),
+        emissiveIntensity: 0.06,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      litMaterials.push(glassMat);
       for (const side of [-1, 1]) {
-        const pane = new THREE.Mesh(new THREE.PlaneGeometry(paneW, 2.1), glowMat);
+        const pane = new THREE.Mesh(new THREE.PlaneGeometry(paneW, 2.1), glassMat);
         pane.position.set(s.x + side * (0.9 + paneW / 2), 1.35, SHOP_FRONT_Z + 0.06);
         group.add(pane);
       }

@@ -74,13 +74,28 @@ const totals = await page.evaluate(() => {
   const el = [...document.querySelectorAll('.order-backdrop')].find((e) => e.classList.contains('visible'));
   return { count: el.querySelector('.order-count').textContent, total: el.querySelector('.order-total').textContent };
 });
-// the in-outlet kiosk is a hit target too, and opens the same ordering flow
-await page.evaluate(() => {
-  const el = [...document.querySelectorAll('.order-backdrop')].find((e) => e.classList.contains('visible'));
-  const close = el && el.querySelector('.order-close');
-  if (close) close.click();
+// 2*65 + 119 = 249, GST 12, total 261
+
+check('outlet totals are right', /3 items/.test(totals.count) && /261/.test(totals.total), JSON.stringify(totals));
+await page.screenshot({ path: '/downloads/shots/61-outlet-order.png' });
+
+await page.evaluate(() => { const el = [...document.querySelectorAll('.order-backdrop')].find((e) => e.classList.contains('visible')); el.querySelector('.order-done').click(); });
+await new Promise((r) => setTimeout(r, 400));
+const ticket = await page.evaluate(() => {
+  const el = document.querySelector('.outlet-ticket-backdrop');
+  return {
+    open: el.classList.contains('visible'),
+    token: el.querySelector('.outlet-ticket-token').textContent,
+    lines: el.querySelector('.outlet-ticket-lines').textContent.replace(/\s+/g, ' ').trim(),
+    total: el.querySelector('.outlet-ticket-total').textContent,
+  };
 });
-await new Promise((r) => setTimeout(r, 300));
+check('placing the order gives a token and summary', ticket.open && /Token/.test(ticket.token) && /McAloo/.test(ticket.lines) && /261/.test(ticket.total), JSON.stringify(ticket));
+await page.screenshot({ path: '/downloads/shots/62-outlet-token.png' });
+
+// the in-outlet kiosk is a hit target too, and opens the same ordering flow
+await page.evaluate(() => { document.querySelector('.outlet-ticket-backdrop').classList.remove('visible'); });
+await new Promise((r) => setTimeout(r, 200));
 await page.evaluate(() => { window.app.view(-6.4, -24.5, 0.94, 0.0); window.app.renderOnce(); });
 const kioskPt = await page.evaluate(() => {
   const app = window.app;
@@ -117,29 +132,11 @@ if (kioskPt) {
   await new Promise((r) => setTimeout(r, 200));
   const kioskTotal = await page.evaluate(() => {
     const el = [...document.querySelectorAll('.order-backdrop')].find((e) => e.classList.contains('visible'));
-    return el.querySelector('.order-total').textContent;
+    return { count: el.querySelector('.order-count').textContent, sub: el.querySelector('.order-sub').textContent, total: el.querySelector('.order-total').textContent };
   });
-  check('kiosk cart totals that outlet item', /219/.test(kioskTotal), kioskTotal);
+  check('kiosk cart totals that outlet item', /1 item/.test(kioskTotal.count) && /219/.test(kioskTotal.sub), JSON.stringify(kioskTotal));
 }
 
-// 2*65 + 119 = 249, GST 12, total 261
-
-check('outlet totals are right', /3 items/.test(totals.count) && /261/.test(totals.total), JSON.stringify(totals));
-await page.screenshot({ path: '/downloads/shots/61-outlet-order.png' });
-
-await page.evaluate(() => { const el = [...document.querySelectorAll('.order-backdrop')].find((e) => e.classList.contains('visible')); el.querySelector('.order-done').click(); });
-await new Promise((r) => setTimeout(r, 400));
-const ticket = await page.evaluate(() => {
-  const el = document.querySelector('.outlet-ticket-backdrop');
-  return {
-    open: el.classList.contains('visible'),
-    token: el.querySelector('.outlet-ticket-token').textContent,
-    lines: el.querySelector('.outlet-ticket-lines').textContent.replace(/\s+/g, ' ').trim(),
-    total: el.querySelector('.outlet-ticket-total').textContent,
-  };
-});
-check('placing the order gives a token and summary', ticket.open && /Token/.test(ticket.token) && /McAloo/.test(ticket.lines) && /261/.test(ticket.total), JSON.stringify(ticket));
-await page.screenshot({ path: '/downloads/shots/62-outlet-token.png' });
 
 await browser.close();
 const failed = res.filter((r) => !r.pass);

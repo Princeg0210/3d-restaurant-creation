@@ -1,5 +1,5 @@
 import puppeteer from 'puppeteer-core';
-/** Door screenshots: shut, mid swing, open, and the restaurant entrance. */
+/** Door screenshots: shut, ajar, wide open, and the restaurant entrance. */
 const URL = process.env.APP_URL || 'http://127.0.0.1:5173/';
 const browser = await puppeteer.launch({
   executablePath: '/usr/bin/google-chrome', headless: 'new',
@@ -8,40 +8,37 @@ const browser = await puppeteer.launch({
     '--hide-scrollbars', '--force-device-scale-factor=1'],
 });
 const page = await browser.newPage();
-await page.setViewport({ width: 1400, height: 800, deviceScaleFactor: 1 });
+await page.setViewport({ width: 1200, height: 700, deviceScaleFactor: 1 });
 await page.goto(URL, { waitUntil: 'networkidle2', timeout: 90000 });
 await page.waitForFunction('window.app && window.app.frames() > 6', { timeout: 90000 });
+await page.evaluate(() => { window.app.skip(); window.app.setPresetNow('sunset'); });
 
-const outletShot = async (name, nearZ, frames) => {
-  await page.evaluate((nearZ, frames) => {
+/** Hold a door at an angle and shoot it from a 3/4 view. */
+const shot = async (name, { door = 0, angle, cam, yaw, pitch = 0.02 }) => {
+  await page.evaluate(({ door, angle, cam, yaw, pitch }) => {
     const app = window.app;
-    app.skip();
-    app.setPresetNow('sunset');
-    const mc = app.world.doors.doors[0];
-    for (let i = 0; i < 140; i++) app.world.doors.update(1 / 60, { x: mc.cx, z: mc.cz - 8 });
-    for (let i = 0; i < frames; i++) app.world.doors.update(1 / 60, { x: mc.cx, z: mc.cz + nearZ });
-    app.view(mc.cx, mc.cz + 4.2, 0, 0.03);
+    const d = app.world.doors.doors[door];
+    d.angle = angle;
+    d.vel = 0;
+    d.pivot.rotation.y = angle * d.sign;
+    app.view(cam[0], cam[1], yaw, pitch);
     app.renderOnce();
-  }, nearZ, frames);
+  }, { door, angle, cam, yaw, pitch });
   await page.screenshot({ path: '/downloads/shots/' + name + '.png' });
 };
-await outletShot('70-door-shut', 8, 0);
-await outletShot('71-door-midswing', 2.3, 6);
-await outletShot('72-door-open', 2.1, 90);
 
-const entranceShot = async (name, frames) => {
-  await page.evaluate((frames) => {
-    const app = window.app;
-    const doors = app.world.doors.doors;
-    const cz = doors[doors.length - 1].cz;
-    for (let i = 0; i < 140; i++) app.world.doors.update(1 / 60, { x: 0, z: cz + 8 });
-    for (let i = 0; i < frames; i++) app.world.doors.update(1 / 60, { x: 0, z: cz - 2.1 });
-    app.view(0, cz - 5.2, Math.PI, 0.05);
-    app.renderOnce();
-  }, frames);
-  await page.screenshot({ path: '/downloads/shots/' + name + '.png' });
-};
-await entranceShot('73-entrance-doors-open', 90);
-await entranceShot('74-entrance-doors-shut', 0);
+const info = await page.evaluate(() => {
+  const doors = window.app.world.doors.doors;
+  return { mc: { x: doors[0].cx, z: doors[0].cz }, entrance: doors[doors.length - 1].cz, count: doors.length };
+});
+
+const mc = info.mc;
+const camYaw = -0.62; // close to the shopfront, looking at the doorway from one side
+const cam = [mc.x - 2.0, mc.z + 2.5];
+await shot('70-door-shut', { angle: 0, cam, yaw: camYaw, pitch: 0.04 });
+await shot('71-door-ajar', { angle: 0.62, cam, yaw: camYaw, pitch: 0.04 });
+await shot('72-door-open', { angle: 1.55, cam, yaw: camYaw, pitch: 0.04 });
+await shot('73-entrance-doors-open', { door: info.count - 1, angle: 1.5, cam: [2.0, info.entrance - 3.2], yaw: Math.PI - 0.62, pitch: 0.06 });
+
 await browser.close();
 console.log('OK: door screenshots written');

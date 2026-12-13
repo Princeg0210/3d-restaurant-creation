@@ -222,6 +222,24 @@ window.app = {
   world,
   renderer,
   scene,
+  // test hook: cast a ray through the scene and report what it meets
+  raycast: (ox, oy, oz, dx, dy, dz) => {
+    const rc = new THREE.Raycaster(
+      new THREE.Vector3(ox, oy, oz),
+      new THREE.Vector3(dx, dy, dz).normalize(),
+      0,
+      40
+    );
+    return rc.intersectObjects(scene.children, true)
+      .filter((h) => h.object.name !== 'sky' && Number.isFinite(h.distance))
+      .slice(0, 4).map((h) => ({
+      d: +h.distance.toFixed(2),
+      z: +h.point.z.toFixed(2),
+      name: h.object.name || h.object.type,
+      transparent: !!h.object.material?.transparent,
+      opacity: h.object.material?.opacity ?? 1,
+    }));
+  },
   camera,
   frames: () => frames,
   stats: () => ({
