@@ -165,9 +165,11 @@ export function createOutletKiosk(outlet, { x, z, yaw = 0 }) {
   banner.position.set(-0.62, 1.42, 0.02);
   g.add(banner);
 
+  // the collider reaches a step further out than the body, so a visitor stops
+  // about a metre back and sees the whole screen, bottom button included
   colliders.push({
     minX: x - 0.32, maxX: x + 0.32,
-    minZ: z - 0.26, maxZ: z + 0.26,
+    minZ: z - 0.26, maxZ: z + 0.62,
   });
 
   return { group: g, hits, colliders, screen: ui };
