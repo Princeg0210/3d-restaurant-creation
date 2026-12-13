@@ -5,9 +5,11 @@ import { TABLES, ZONES, inr, freeCount, seatTaken } from '../data/tables.js';
  * it hands off to the same reservation sheet the tables use.
  */
 export class KioskUI {
-  constructor({ onPick, onMenu }) {
+  constructor({ onPick, onMenu, onOrder, cart }) {
     this.onPick = onPick;
     this.onMenu = onMenu;
+    this.onOrder = onOrder;
+    this.cart = cart || null;
     this.zone = 'hall';
     this.el = document.createElement('div');
     this.el.className = 'kiosk-backdrop';
@@ -23,6 +25,7 @@ export class KioskUI {
         <div class="kiosk-zones" role="tablist"></div>
         <div class="kiosk-grid"></div>
         <footer class="kiosk-foot">
+          <button type="button" class="kiosk-order">Order food</button>
           <button type="button" class="kiosk-menu">View menu</button>
           <span class="kiosk-note">Tables shown are free right now. Minimum spend applies per table.</span>
         </footer>
@@ -36,6 +39,10 @@ export class KioskUI {
     this.el.querySelector('.kiosk-menu').addEventListener('click', () => {
       this.close();
       if (this.onMenu) this.onMenu();
+    });
+    this.el.querySelector('.kiosk-order').addEventListener('click', () => {
+      this.close();
+      if (this.onOrder) this.onOrder();
     });
     this.el.addEventListener('click', (e) => {
       if (e.target === this.el) this.close();
@@ -60,6 +67,12 @@ export class KioskUI {
   }
 
   render() {
+    const orderBtn = this.el.querySelector('.kiosk-order');
+    if (orderBtn && this.cart) {
+      orderBtn.textContent = this.cart.count
+        ? 'Order · ' + this.cart.count + ' items · ₹' + this.cart.total.toLocaleString('en-IN')
+        : 'Order food';
+    }
     this.zonesEl.innerHTML = ZONES.map(
       (z) =>
         `<button type="button" role="tab" class="kiosk-zone${z.id === this.zone ? ' on' : ''}" data-zone="${z.id}">` +

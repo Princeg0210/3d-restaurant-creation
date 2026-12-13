@@ -60,8 +60,10 @@ function to24h(label) {
 
 /** Reservation sheet + confirmation ticket. */
 export class BookingSheet {
-  constructor({ onClose }) {
+  constructor({ onClose, cart, onOrder }) {
     this.onClose = onClose;
+    this.cart = cart || null;
+    this.onOrder = onOrder || null;
     this.table = null;
     this.el = document.createElement('div');
     this.el.className = 'sheet-backdrop';
@@ -104,6 +106,10 @@ export class BookingSheet {
             <button type="button" class="chip" data-occasion="Business">Business</button>
           </div>
           <label>Note<input type="text" name="note" placeholder="One line, optional"></label>
+          <div class="order-inline">
+            <button type="button" class="order-open">Add dishes &amp; drinks</button>
+            <p class="order-inline-summary">No items yet</p>
+          </div>
           <p class="form-error" hidden></p>
           <button type="submit" class="submit">Confirm reservation</button>
         </form>
@@ -115,6 +121,7 @@ export class BookingSheet {
           <h3>Table reserved</h3>
           <p class="ticket-line"></p>
           <p class="ticket-ref"></p>
+          <div class="ticket-order" hidden></div>
           <a class="ticket-ics" download="the-terrace.ics">Add to calendar</a>
           <button class="ticket-done">Done</button>
         </div>
@@ -134,6 +141,9 @@ export class BookingSheet {
     this.el.querySelector('.sheet-close').addEventListener('click', () => this.close());
     this.el.addEventListener('click', (e) => { if (e.target === this.el) this.close(); });
     this.el.querySelector('.ticket-done').addEventListener('click', () => this.close());
+    this.el.querySelector('.order-open').addEventListener('click', () => {
+      if (this.onOrder) this.onOrder();
+    });
 
     this.form.querySelectorAll('[data-step]').forEach((b) =>
       b.addEventListener('click', () => {
@@ -158,6 +168,7 @@ export class BookingSheet {
 
   open(table, seat = null) {
     this.seat = seat;
+    this.refreshOrder();
     this.table = table;
     const zone = zoneById(table.zone);
     this.el.querySelector('.stub-zone').textContent = zone.name;
@@ -191,6 +202,7 @@ export class BookingSheet {
       reference: reference(),
       tableId: this.table.id,
       seat: this.seat || null,
+      order: this.cart ? this.cart.toJSON() : null,
       zone: this.table.zone,
       date: data.get('date'),
       time: timeLabel,
@@ -214,8 +226,33 @@ export class BookingSheet {
       booking.guests + ' guests · ' + pretty + ' · ' + booking.time + ' · Table ' + booking.tableId +
       (booking.seat ? ' · Seat ' + booking.seat : '');
     this.ticket.querySelector('.ticket-ref').textContent = 'Reference ' + booking.reference;
+    const orderEl = this.ticket.querySelector('.ticket-order');
+    if (booking.order) {
+      orderEl.hidden = false;
+      orderEl.innerHTML =
+        '<p class="ticket-order-head">Your order</p><ul>' +
+        booking.order.lines
+          .map((l) => `<li><span>${l.qty} × ${l.name}</span><span>₹${l.line.toLocaleString('en-IN')}</span></li>`)
+          .join('') +
+        '</ul><p class="ticket-order-total"><span>Subtotal ₹' + booking.order.subtotal.toLocaleString('en-IN') +
+        ' · GST ₹' + booking.order.tax.toLocaleString('en-IN') + '</span><strong>₹' +
+        booking.order.total.toLocaleString('en-IN') + '</strong></p>';
+    } else {
+      orderEl.hidden = true;
+      orderEl.innerHTML = '';
+    }
     this.ticket.querySelector('.ticket-ics').href = buildICS(booking);
     this.lastBooking = booking;
+  }
+
+  refreshOrder() {
+    if (!this.cart) return;
+    const el = this.el.querySelector('.order-inline-summary');
+    if (!el) return;
+    const n = this.cart.count;
+    el.textContent = n
+      ? n + (n === 1 ? ' item · ' : ' items · ') + '₹' + this.cart.total.toLocaleString('en-IN') + ' with GST'
+      : 'No items yet';
   }
 
   close() {

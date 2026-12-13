@@ -1,0 +1,150 @@
+/* ---------- order panel ---------- */
+.order-backdrop {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(5, 4, 3, 0.7);
+  backdrop-filter: blur(5px);
+  z-index: 46;
+}
+.order-backdrop.visible { display: flex; }
+.order-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(820px, 94vw);
+  max-height: 88vh;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #f6efe1;
+  color: #2a2118;
+  box-shadow: 0 40px 90px rgba(0, 0, 0, 0.6);
+}
+.order-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 26px 14px;
+  border-bottom: 1px solid rgba(60, 45, 30, 0.18);
+}
+.order-kicker { margin: 0 0 4px; font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase; color: #8a6b3c; }
+.order-head h2 { margin: 0; font-family: var(--serif); font-size: 26px; font-weight: 600; }
+.order-close { border: 0; background: transparent; color: #6b5b45; font-size: 24px; line-height: 1; cursor: pointer; }
+.order-close:hover { color: #2a2118; }
+.order-body { padding: 6px 26px 18px; overflow: auto; }
+.order-block h3 {
+  margin: 18px 0 6px;
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 600;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.order-block h3 span { font-family: var(--sans); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: #8a6b3c; font-weight: 500; }
+.order-block ul { list-style: none; margin: 0; padding: 0; }
+.order-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px dotted rgba(60, 45, 30, 0.16);
+}
+.order-row.has { background: rgba(216, 184, 120, 0.12); }
+.order-name { flex: 1; font-size: 14px; }
+.order-name em { display: block; font-style: normal; font-size: 11.5px; color: #7a6a55; margin-top: 2px; }
+.order-price { font-family: var(--serif); font-size: 14px; min-width: 62px; text-align: right; }
+.order-stepper { display: flex; align-items: center; gap: 6px; }
+.order-stepper button {
+  width: 28px; height: 28px;
+  border-radius: 8px;
+  border: 1px solid rgba(60, 45, 30, 0.25);
+  background: #fffdf8;
+  color: #2a2118;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.order-stepper button:disabled { opacity: 0.35; cursor: default; }
+.order-qty { min-width: 18px; text-align: center; font-variant-numeric: tabular-nums; font-size: 13px; }
+.order-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 26px 18px;
+  border-top: 1px solid rgba(60, 45, 30, 0.2);
+  background: rgba(255, 253, 248, 0.7);
+}
+.order-totals { display: flex; flex-direction: column; gap: 2px; }
+.order-count { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #7a6a55; }
+.order-sub { font-size: 12px; color: #6b5b45; }
+.order-total { font-family: var(--serif); font-size: 22px; }
+.order-done {
+  border: 0;
+  border-radius: 10px;
+  padding: 13px 24px;
+  background: #2f2419;
+  color: #f6efe1;
+  font: 600 12px/1 var(--sans);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.order-done:hover { background: #43301f; }
+
+/* the order step inside the reservation sheet */
+.order-inline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px dashed rgba(60, 45, 30, 0.3);
+  border-radius: 10px;
+  background: rgba(216, 184, 120, 0.1);
+}
+.order-open {
+  border: 1px solid rgba(60, 45, 30, 0.25);
+  background: #fffdf8;
+  color: #2f2419;
+  border-radius: 9px;
+  padding: 10px 14px;
+  font: 600 11.5px/1 var(--sans);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.order-open:hover { border-color: #8a6b3c; color: #8a6b3c; }
+.order-inline-summary { margin: 0; font-size: 12px; color: #5a4a37; }
+
+/* order on the confirmation ticket */
+.ticket-order {
+  width: 100%;
+  max-width: 320px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(60, 45, 30, 0.25);
+  text-align: left;
+}
+.ticket-order-head { margin: 0 0 6px; font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: #8a6b3c; }
+.ticket-order ul { list-style: none; margin: 0; padding: 0; }
+.ticket-order li { display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; padding: 3px 0; color: #3a2f22; }
+.ticket-order-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0 0;
+  padding-top: 6px;
+  border-top: 1px dotted rgba(60, 45, 30, 0.25);
+  font-size: 12px;
+  color: #5a4a37;
+}
+.ticket-order-total strong { font-family: var(--serif); font-size: 16px; color: #2a2118; }
+
+@media (max-width: 860px) {
+  .order-head, .order-body, .order-foot { padding-left: 16px; padding-right: 16px; }
+  .order-inline { flex-direction: column; align-items: flex-start; }
+}

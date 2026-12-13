@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import './styles.css';
 import './menu-kiosk.css';
+import './order.css';
 import { buildWorld } from './scene/world.js';
 import { MoodController } from './scene/lighting.js';
 import { animateSea } from './scene/terrace.js';
@@ -14,6 +15,8 @@ import { FloorPlan } from './ui/floorPlan.js';
 import { createJoystick } from './ui/joystick.js';
 import { MenuSheet } from './ui/menu.js';
 import { KioskUI } from './ui/kiosk.js';
+import { OrderPanel } from './ui/orderPanel.js';
+import { Cart } from './data/order.js';
 import { tableById, TABLES } from './data/tables.js';
 import { PostFx, parseFxFlags } from './postfx/composer.js';
 
@@ -45,7 +48,19 @@ walker.syncCamera();
 
 const postfx = new PostFx({ renderer, scene, camera, flags: fxFlags });
 
-const booking = new BookingSheet({ onClose: () => {} });
+const cart = new Cart();
+const orderPanel = new OrderPanel({
+  cart,
+  onClose: () => {
+    booking.refreshOrder();
+    if (kioskUI.isOpen()) kioskUI.render();
+  },
+});
+const booking = new BookingSheet({
+  onClose: () => {},
+  cart,
+  onOrder: () => orderPanel.open(),
+});
 
 const seatBar = new SeatBar({
   onReserve: (table, seat) => booking.open(table, seat),
@@ -58,6 +73,8 @@ const menu = new MenuSheet();
 const kioskUI = new KioskUI({
   onPick: (table) => booking.open(table, null),
   onMenu: () => menu.open(),
+  onOrder: () => orderPanel.open(),
+  cart,
 });
 
 const picker = new Picker({
@@ -189,6 +206,8 @@ window.app = {
   seat: (id, seat = null) => { const t = tableById(id); if (t) { selectTable(t, seat); return t.id; } return null; },
   plan: () => plan.open(),
   menu: () => menu.open(),
+  order: () => orderPanel.open(),
+  cart: () => cart.toJSON(),
   kiosk: () => kioskUI.open(),
   book: (id) => { const t = tableById(id); if (t) booking.open(t); },
   walker,
