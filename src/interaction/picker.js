@@ -7,7 +7,7 @@ import { inr } from '../data/tables.js';
  * selects a table or chair; clicking the floor walks there.
  */
 export class Picker {
-  constructor({ camera, dom, hits, walker, floor, sea, onSelect, tooltipEl }) {
+  constructor({ camera, dom, hits, walker, floor, sea, onSelect, onKiosk, onMenu, tooltipEl }) {
     this.camera = camera;
     this.dom = dom;
     this.hits = hits;
@@ -15,6 +15,8 @@ export class Picker {
     this.floor = floor;
     this.sea = sea;
     this.onSelect = onSelect;
+    this.onKiosk = onKiosk;
+    this.onMenu = onMenu;
     this.tooltip = tooltipEl;
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
@@ -60,6 +62,8 @@ export class Picker {
     this.raycaster.setFromCamera(this.pointer, this.camera);
     const hit = this.raycaster.intersectObjects(this.hits, false)[0];
     if (!hit) return null;
+    if (hit.object.userData.kiosk) return { kiosk: true };
+    if (hit.object.userData.menu) return { menu: true };
     const id = hit.object.userData.tableId;
     if (!id) return null;
     const table = tableById(id);
@@ -71,6 +75,14 @@ export class Picker {
   handleClick(e) {
     this.setPointer(e);
     const hit = this.raycastTable();
+    if (hit && hit.kiosk) {
+      if (this.onKiosk) this.onKiosk();
+      return;
+    }
+    if (hit && hit.menu) {
+      if (this.onMenu) this.onMenu();
+      return;
+    }
     if (hit) {
       this.onSelect(hit.table, hit.seat);
       return;
@@ -88,7 +100,7 @@ export class Picker {
     if (this.hoverTimer < 0.08) return;
     this.hoverTimer = 0;
     const hit = this.raycastTable();
-    const key = hit ? hit.table.id + ':' + (hit.seat || 0) : null;
+    const key = hit ? (hit.kiosk ? 'kiosk' : hit.menu ? 'menu' : hit.table.id + ':' + (hit.seat || 0)) : null;
     if (key !== this.hovered) {
       this.hovered = key;
       this.showTooltip(hit);
@@ -99,6 +111,16 @@ export class Picker {
     if (!this.tooltip) return;
     if (!hit) {
       this.tooltip.classList.remove('visible');
+      return;
+    }
+    if (hit.kiosk) {
+      this.tooltip.innerHTML = '<strong>Self-order kiosk</strong><span>Tap the screen to book a table</span>';
+      this.tooltip.classList.add('visible');
+      return;
+    }
+    if (hit.menu) {
+      this.tooltip.innerHTML = '<strong>Menu</strong><span>Tap the card to read the full menu</span>';
+      this.tooltip.classList.add('visible');
       return;
     }
     const table = hit.table;

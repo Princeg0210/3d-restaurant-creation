@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import './styles.css';
+import './menu-kiosk.css';
 import { buildWorld } from './scene/world.js';
 import { MoodController } from './scene/lighting.js';
 import { animateSea } from './scene/terrace.js';
@@ -11,6 +12,8 @@ import { SeatBar } from './ui/seatBar.js';
 import { BookingSheet } from './ui/booking.js';
 import { FloorPlan } from './ui/floorPlan.js';
 import { createJoystick } from './ui/joystick.js';
+import { MenuSheet } from './ui/menu.js';
+import { KioskUI } from './ui/kiosk.js';
 import { tableById, TABLES } from './data/tables.js';
 import { PostFx, parseFxFlags } from './postfx/composer.js';
 
@@ -51,6 +54,12 @@ const seatBar = new SeatBar({
 
 const plan = new FloorPlan({ onSelect: (table) => selectTable(table) });
 
+const menu = new MenuSheet();
+const kioskUI = new KioskUI({
+  onPick: (table) => booking.open(table, null),
+  onMenu: () => menu.open(),
+});
+
 const picker = new Picker({
   camera,
   dom: renderer.domElement,
@@ -60,6 +69,8 @@ const picker = new Picker({
   sea: world.sea,
   tooltipEl: document.getElementById('tooltip'),
   onSelect: (table, seat) => selectTable(table, seat),
+  onKiosk: () => kioskUI.open(),
+  onMenu: () => menu.open(),
 });
 
 function selectTable(table, seat = null) {
@@ -103,6 +114,7 @@ function setMood(name) {
 moodButtons.forEach((b) => b.addEventListener('click', () => setMood(b.dataset.mood)));
 
 document.getElementById('planBtn').addEventListener('click', () => plan.open());
+document.getElementById('menuBtn').addEventListener('click', () => menu.open());
 
 // resize
 function onResize() {
@@ -176,6 +188,8 @@ window.app = {
   tables: () => TABLES,
   seat: (id, seat = null) => { const t = tableById(id); if (t) { selectTable(t, seat); return t.id; } return null; },
   plan: () => plan.open(),
+  menu: () => menu.open(),
+  kiosk: () => kioskUI.open(),
   book: (id) => { const t = tableById(id); if (t) booking.open(t); },
   walker,
   joystick: () => joystick,

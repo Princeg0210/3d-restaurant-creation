@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { menuCardTexture } from '../ui/menu.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TABLES } from '../data/tables.js';
 import { marbleTexture, woodTexture } from './textures.js';
@@ -216,6 +217,9 @@ export function createFurniture(scene) {
   const chairGeo = chairGeometry();
   const tubGeo = tubGeometry();
   const armGeo = armchairGeometry();
+  const cardTex = menuCardTexture(THREE);
+  const cardMat = new THREE.MeshStandardMaterial({ map: cardTex, roughness: 0.75, side: THREE.DoubleSide });
+  const cardGeo = new THREE.PlaneGeometry(0.13, 0.17);
 
   for (const table of TABLES) {
     const tg = new THREE.Group();
@@ -232,6 +236,16 @@ export function createFurniture(scene) {
 
     tg.add(placeSettings(table.seats, radius, topY));
     tg.add(tableLamp(0, topY + 0.03, 0));
+
+    // a small menu stand on the table, angled so a guest can read it
+    const card = new THREE.Mesh(cardGeo, cardMat);
+    card.position.set(radius * 0.42, topY + 0.085, radius * 0.30);
+    card.rotation.set(-1.28, Math.atan2(radius * 0.42, radius * 0.30) + Math.PI, 0);
+    card.castShadow = true;
+    card.userData.tableId = table.id;
+    card.userData.menu = true;
+    tg.add(card);
+    hits.push(card);
 
     // chairs around the table
     for (let i = 0; i < table.seats; i++) {

@@ -23,6 +23,12 @@ const SHOTS = {
   pool:       { name: '18-pool-sunset', mood: 'sunset', view: [7.0, 11.4, -1.5, -0.3] },
   poolDay:    { name: '19-pool-day', mood: 'day', view: [7.0, 11.4, -1.5, -0.3] },
   poolFalls:  { name: '22-pool-falls', mood: 'sunset', view: [7.6, 8.9, -2.45, -0.02] },
+  outlets:    { name: '23-outlets-day', mood: 'day', view: [0.0, -12.6, 0, 0.05] },
+  outletsNight: { name: '24-outlets-night', mood: 'night', view: [0.0, -12.6, 0, 0.05] },
+  kiosk:      { name: '25-kiosk', mood: 'sunset', view: [3.4, -13.6, Math.PI + 0.52, -0.02] },
+  menuSheet:  { name: '26-menu-sheet', mood: 'sunset', view: [0.5, -6.0, Math.PI, -0.08], menu: true },
+  menuCard:   { name: '27-menu-card', mood: 'sunset', view: [1.2, -4.4, Math.PI, -0.42] },
+  kioskUI:    { name: '28-kiosk-ui', mood: 'sunset', view: [3.4, -13.6, Math.PI + 0.52, -0.02], kiosk: true },
   poolTop:    { name: '21-pool-top', mood: 'day', freeCam: { pos: [10.3, 5.0, 11.8], rot: [-Math.PI / 2, 0, 0] } },
   booked:     { name: '12-booked-table', mood: 'sunset', view: [2.0, -3.0, -Math.PI / 2, -0.04] },
   bookedNight:{ name: '13-booked-table-night', mood: 'night', view: [3.0, -1.2, -Math.PI / 2.4, -0.04] },
@@ -63,7 +69,7 @@ for (const key of keys) {
   const ts = Date.now();
   await page.evaluate((cfg) => {
     const app = window.app;
-    document.querySelectorAll('.sheet-backdrop.visible, .plan-backdrop.visible').forEach((el) => el.classList.remove('visible'));
+    document.querySelectorAll('.sheet-backdrop.visible, .plan-backdrop.visible, .kiosk-backdrop.visible, .menu-backdrop.visible').forEach((el) => el.classList.remove('visible'));
     const sb = document.querySelector('.seatbar');
     if (sb) sb.classList.remove('visible');
     if (cfg.mood) app.setPresetNow(cfg.mood);
@@ -71,6 +77,8 @@ for (const key of keys) {
     if (cfg.seat) app.seat(cfg.seat);
     if (cfg.book) app.book(cfg.book);
     if (cfg.plan) app.plan();
+    if (cfg.menu) app.menu();
+    if (cfg.kiosk) app.kiosk();
     if (cfg.freeCam) {
       app.freeze();
       app.camera.position.set(...cfg.freeCam.pos);

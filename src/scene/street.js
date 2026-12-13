@@ -175,6 +175,97 @@ let palmFrondMat;
 
 // ---------------------------------------------------------------- build
 
+
+/**
+ * Brand signs for the outlets along the road, drawn in code as recognisable
+ * marks: the arches, the burger bun wordmark and the domino tile. These are
+ * trademarks of their owners; they are drawn here as stylised approximations
+ * for a non-commercial demo, not official artwork.
+ */
+function brandSign(kind) {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 160;
+  const ctx = c.getContext('2d');
+
+  if (kind === 'mcdonalds') {
+    ctx.fillStyle = '#c8102e';
+    ctx.fillRect(0, 0, 512, 160);
+    ctx.strokeStyle = '#ffc72c';
+    ctx.lineWidth = 24;
+    ctx.lineCap = 'round';
+    for (const cx of [120, 210]) {
+      ctx.beginPath();
+      ctx.moveTo(cx - 58, 122);
+      ctx.quadraticCurveTo(cx, 18, cx + 58, 122);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 34px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText("McDonald's", 272, 84);
+  } else if (kind === 'burgerking') {
+    ctx.fillStyle = '#f5ebdc';
+    ctx.fillRect(0, 0, 512, 160);
+    ctx.fillStyle = '#f28b1e';
+    ctx.beginPath();
+    ctx.ellipse(108, 56, 74, 34, 0, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = '#d62300';
+    ctx.fillRect(34, 58, 148, 34);
+    ctx.fillStyle = '#f28b1e';
+    ctx.beginPath();
+    ctx.ellipse(108, 94, 74, 30, 0, 0, Math.PI);
+    ctx.fill();
+    ctx.fillStyle = '#0066b2';
+    ctx.beginPath();
+    ctx.arc(108, 80, 62, 0, Math.PI * 2);
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#0066b2';
+    ctx.stroke();
+    ctx.fillStyle = '#d62300';
+    ctx.font = '800 40px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('BURGER', 214, 60);
+    ctx.fillStyle = '#0066b2';
+    ctx.fillText('KING', 214, 106);
+  } else {
+    ctx.fillStyle = '#0b6bb2';
+    ctx.fillRect(0, 0, 512, 160);
+    // the domino tile: one dot above, two below
+    const tx = 96;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.roundRect(tx - 42, 26, 84, 108, 12);
+    ctx.fill();
+    ctx.fillStyle = '#e31837';
+    ctx.beginPath();
+    ctx.roundRect(tx - 36, 32, 72, 46, 8);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(tx, 55, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#0b6bb2';
+    for (const dx of [-14, 14]) {
+      ctx.beginPath();
+      ctx.arc(tx + dx, 100, 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 44px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText("DOMINO'S", 196, 82);
+  }
+
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 export function createStreet(scene) {
   const group = new THREE.Group();
   group.name = 'street';
@@ -244,9 +335,9 @@ export function createStreet(scene) {
     { x: -30, w: 8, h: 4.4, wall: '#cfc3ad', a: '#d9c6a3', b: '#8d5a3b', name: 'Cafe Marisol' },
     { x: -21, w: 7, h: 3.9, wall: '#b9c3bd', a: '#cfd8cf', b: '#3f6b52', name: 'Bakery' },
     { x: -13, w: 7, h: 4.1, wall: '#d3bda9', a: '#e2cdb4', b: '#8b4a3a', name: 'Chemist' },
-    { x: -5.5, w: 6.5, h: 4.6, wall: '#c8c2b4', a: '#cfd8cf', b: '#3f6b52', name: 'Books & Co' },
-    { x: 3.5, w: 8, h: 4.0, wall: '#cbb8a6', a: '#d9c6a3', b: '#8d5a3b', name: 'Ice Cream' },
-    { x: 13, w: 7, h: 4.5, wall: '#bcc6c9', a: '#cfd8cf', b: '#39566b', name: 'Surf Shop' },
+    { x: -5.5, w: 7.5, h: 4.8, wall: '#e8e2d6', a: '#c8102e', b: '#f5ebdc', name: "McDonald's", brand: 'mcdonalds' },
+    { x: 3.5, w: 7.5, h: 4.8, wall: '#efe7d8', a: '#f28b1e', b: '#d62300', name: 'Burger King', brand: 'burgerking' },
+    { x: 13, w: 7.5, h: 4.8, wall: '#e3e7ea', a: '#0b6bb2', b: '#e31837', name: "Domino's", brand: 'dominos' },
     { x: 22, w: 8, h: 4.2, wall: '#d0c6b2', a: '#e2cdb4', b: '#8b4a3a', name: 'Night Bar' },
     { x: 31, w: 7, h: 3.8, wall: '#c4bcae', a: '#d9c6a3', b: '#8d5a3b', name: 'Tailor' },
   ];
@@ -298,12 +389,37 @@ export function createStreet(scene) {
     awning.castShadow = true;
     group.add(awning);
 
+    const signMap = s.brand ? brandSign(s.brand) : signTexture(s.name);
+    const signMat = new THREE.MeshStandardMaterial({
+      map: signMap,
+      roughness: 0.55,
+      emissive: new THREE.Color('#ffffff'),
+      emissiveMap: signMap,
+      emissiveIntensity: s.brand ? 0.55 : 0.25,
+    });
+    if (s.brand) litMaterials.push(signMat);
     const sign = new THREE.Mesh(
-      new THREE.PlaneGeometry(Math.min(s.w - 1.2, 4.6), 1.0),
-      new THREE.MeshStandardMaterial({ map: signTexture(s.name), roughness: 0.6, emissive: new THREE.Color('#2a1c10'), emissiveIntensity: 0.5 })
+      new THREE.PlaneGeometry(s.brand ? Math.min(s.w - 0.8, 5.4) : Math.min(s.w - 1.2, 4.6), s.brand ? 1.35 : 1.0),
+      signMat
     );
-    sign.position.set(s.x, s.h - 0.75, SHOP_FRONT_Z + 0.07);
+    sign.position.set(s.x, s.h - 0.72, SHOP_FRONT_Z + (s.brand ? 0.16 : 0.07));
     group.add(sign);
+    if (s.brand) {
+      // lit sign box behind the panel, plus a counter visible through the glass
+      const box = new THREE.Mesh(
+        new THREE.BoxGeometry(Math.min(s.w - 0.6, 5.6), 1.5, 0.18),
+        new THREE.MeshStandardMaterial({ color: { mcdonalds: '#c8102e', burgerking: '#f5ebdc', dominos: '#0b6bb2' }[s.brand] || '#2b2723', roughness: 0.7 })
+      );
+      box.position.set(s.x, s.h - 0.72, SHOP_FRONT_Z + 0.02);
+      box.castShadow = true;
+      group.add(box);
+      const counter = new THREE.Mesh(
+        new THREE.BoxGeometry(s.w - 2.4, 1.05, 0.7),
+        new THREE.MeshStandardMaterial({ color: '#3a3129', roughness: 0.8 })
+      );
+      counter.position.set(s.x, 0.52, SHOP_FRONT_Z - 1.6);
+      group.add(counter);
+    }
 
     // bistro table + two chairs on the pavement outside a couple of them
     if (s.name === 'Cafe Marisol' || s.name === 'Ice Cream') {
