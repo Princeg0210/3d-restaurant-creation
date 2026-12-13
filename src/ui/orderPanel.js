@@ -7,17 +7,20 @@ import { inrOrder } from '../data/order.js';
  * guest builds one cart either way.
  */
 export class OrderPanel {
-  constructor({ cart, onClose }) {
+  constructor({ cart, onClose, sections = null, title = 'Dishes & drinks', kicker = 'Order ahead', className = '' }) {
     this.cart = cart;
     this.onClose = onClose;
+    this.sections = sections || MENU;
+    this.title = title;
+    this.kicker = kicker;
     this.el = document.createElement('div');
-    this.el.className = 'order-backdrop';
+    this.el.className = 'order-backdrop' + (className ? ' ' + className : '');
     this.el.innerHTML = `
       <div class="order-panel" role="dialog" aria-label="Order food and drinks">
         <header class="order-head">
           <div>
-            <p class="order-kicker">Order ahead</p>
-            <h2>Dishes &amp; drinks</h2>
+            <p class="order-kicker"></p>
+            <h2></h2>
           </div>
           <button class="order-close" aria-label="Close">×</button>
         </header>
@@ -43,6 +46,8 @@ export class OrderPanel {
     window.addEventListener('keydown', (e) => {
       if (e.code === 'Escape' && this.isOpen()) this.close();
     });
+    this.el.querySelector('.order-kicker').textContent = this.kicker;
+    this.el.querySelector('.order-head h2').textContent = this.title;
     this.render();
   }
 
@@ -50,7 +55,11 @@ export class OrderPanel {
     return this.el.classList.contains('visible');
   }
 
-  open() {
+  open(sections = null, title = null) {
+    if (sections) this.sections = sections;
+    if (title) this.title = title;
+    this.el.querySelector('.order-kicker').textContent = this.kicker;
+    this.el.querySelector('.order-head h2').textContent = this.title;
     this.el.classList.add('visible');
     this.render();
   }
@@ -61,7 +70,7 @@ export class OrderPanel {
   }
 
   render() {
-    this.body.innerHTML = MENU.map((section) => {
+    this.body.innerHTML = this.sections.map((section) => {
       const rows = section.items
         .map((item) => {
           const qty = this.cart.qty(item.name);

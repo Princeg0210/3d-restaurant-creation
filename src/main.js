@@ -17,6 +17,7 @@ import { MenuSheet } from './ui/menu.js';
 import { KioskUI } from './ui/kiosk.js';
 import { OrderPanel } from './ui/orderPanel.js';
 import { Cart } from './data/order.js';
+import { OutletOrder } from './ui/outletOrder.js';
 import { tableById, TABLES } from './data/tables.js';
 import { PostFx, parseFxFlags } from './postfx/composer.js';
 
@@ -70,6 +71,7 @@ const seatBar = new SeatBar({
 const plan = new FloorPlan({ onSelect: (table) => selectTable(table) });
 
 const menu = new MenuSheet();
+const outletOrder = new OutletOrder();
 const kioskUI = new KioskUI({
   onPick: (table) => booking.open(table, null),
   onMenu: () => menu.open(),
@@ -88,6 +90,7 @@ const picker = new Picker({
   onSelect: (table, seat) => selectTable(table, seat),
   onKiosk: () => kioskUI.open(),
   onMenu: () => menu.open(),
+  onOutlet: (id) => outletOrder.open(id),
 });
 
 function selectTable(table, seat = null) {
@@ -207,6 +210,7 @@ window.app = {
   plan: () => plan.open(),
   menu: () => menu.open(),
   order: () => orderPanel.open(),
+  outlet: (id) => outletOrder.open(id),
   cart: () => cart.toJSON(),
   kiosk: () => kioskUI.open(),
   book: (id) => { const t = tableById(id); if (t) booking.open(t); },

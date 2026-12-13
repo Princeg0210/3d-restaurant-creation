@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { HALL, BEACH } from '../data/layout.js';
+import { outletById } from '../data/outletMenus.js';
 
 /**
  * The street side, read as a place rather than a wall of windows:
@@ -359,15 +360,41 @@ export function createStreet(scene) {
     body.castShadow = true;
     body.receiveShadow = true;
     group.add(body);
-    colliders.push({
-      minX: s.x - s.w / 2, maxX: s.x + s.w / 2,
-      minZ: SHOP_FRONT_Z - 7, maxZ: SHOP_FRONT_Z,
-    });
+    if (s.brand) {
+      const outlet = outletById(s.brand);
+      if (outlet) outlet.spot = { x: s.x, w: s.w };
+      // leave a doorway in the middle so the player can walk in
+      colliders.push({ minX: s.x - s.w / 2, maxX: s.x - 0.95, minZ: SHOP_FRONT_Z - 7, maxZ: SHOP_FRONT_Z });
+      colliders.push({ minX: s.x + 0.95, maxX: s.x + s.w / 2, minZ: SHOP_FRONT_Z - 7, maxZ: SHOP_FRONT_Z });
+    } else {
+      colliders.push({
+        minX: s.x - s.w / 2, maxX: s.x + s.w / 2,
+        minZ: SHOP_FRONT_Z - 7, maxZ: SHOP_FRONT_Z,
+      });
+    }
 
     // shopfront: lit glass behind a dark frame and a few mullions
-    const win = new THREE.Mesh(new THREE.PlaneGeometry(s.w - 1.4, 2.1), glowMat);
-    win.position.set(s.x, 1.35, SHOP_FRONT_Z + 0.06);
-    group.add(win);
+    if (s.brand) {
+      const paneW = (s.w - 1.4 - 1.8) / 2;
+      for (const side of [-1, 1]) {
+        const pane = new THREE.Mesh(new THREE.PlaneGeometry(paneW, 2.1), glowMat);
+        pane.position.set(s.x + side * (0.9 + paneW / 2), 1.35, SHOP_FRONT_Z + 0.06);
+        group.add(pane);
+      }
+      const frameMat2 = new THREE.MeshStandardMaterial({ color: '#2f2a24', roughness: 0.7 });
+      const lintel = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.28, 0.14), frameMat2);
+      lintel.position.set(s.x, 2.44, SHOP_FRONT_Z + 0.1);
+      group.add(lintel);
+      for (const side of [-1, 1]) {
+        const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.1, 0.14), frameMat2);
+        jamb.position.set(s.x + side * 0.95, 1.35, SHOP_FRONT_Z + 0.1);
+        group.add(jamb);
+      }
+    } else {
+      const win = new THREE.Mesh(new THREE.PlaneGeometry(s.w - 1.4, 2.1), glowMat);
+      win.position.set(s.x, 1.35, SHOP_FRONT_Z + 0.06);
+      group.add(win);
+    }
     const frameMat = new THREE.MeshStandardMaterial({ color: '#2f2a24', roughness: 0.75 });
     const head = new THREE.Mesh(new THREE.BoxGeometry(s.w - 1.2, 0.18, 0.12), frameMat);
     head.position.set(s.x, 2.45, SHOP_FRONT_Z + 0.12);

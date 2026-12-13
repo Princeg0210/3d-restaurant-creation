@@ -1,0 +1,236 @@
+import * as THREE from 'three';
+import { OUTLETS } from '../data/outletMenus.js';
+
+/**
+ * Walkable interiors for the three outlets on the road. Recognisable rather
+ * than photoreal: the right layout and branding cues in procedural geometry.
+ *
+ * Each interior gets a floor, walls, a counter with two tills, a lit menu
+ * board with that chain's items and prices, three tables with chairs, ceiling
+ * panels and a brand accent. The counter is a hit target, so tapping it opens
+ * that outlet's ordering flow.
+ */
+
+const FRONT_Z = -23.0; // shopfront line (matches street.js)
+const DEPTH = 4.6;
+const CEIL = 3.3;
+const DOOR_W = 1.8;
+
+function boardTexture(outlet) {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 420;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#14100c';
+  ctx.fillRect(0, 0, 1024, 420);
+  ctx.fillStyle = outlet.accent;
+  ctx.fillRect(0, 0, 1024, 74);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '700 44px Inter, system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(outlet.name, 32, 39);
+  ctx.font = '500 20px Inter, system-ui, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText('ORDER HERE · ALL PRICES IN ₹', 992, 40);
+
+  const items = outlet.menu.slice(0, 10);
+  const cols = 2;
+  const rows = Math.ceil(items.length / cols);
+  const colW = 470;
+  const rowH = (420 - 96) / rows;
+  items.forEach((item, i) => {
+    const col = Math.floor(i / rows);
+    const row = i % rows;
+    const x = 32 + col * (colW + 26);
+    const y = 100 + row * rowH;
+    ctx.fillStyle = item.veg ? '#3f9d52' : '#d94a32';
+    ctx.fillRect(x, y + 8, 12, 12);
+    ctx.fillStyle = '#f6efe1';
+    ctx.font = '600 24px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(item.title, x + 24, y + 16);
+    ctx.fillStyle = '#b9ae9c';
+    ctx.font = '400 17px Inter, system-ui, sans-serif';
+    ctx.fillText(item.note, x + 24, y + 42);
+    ctx.fillStyle = outlet.accent2;
+    ctx.font = '700 24px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('₹' + item.price, x + colW, y + 22);
+  });
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function tills(group, outlet, x, y, z) {
+  for (const dx of [-0.75, 0.75]) {
+    const base = new THREE.Mesh(
+      new THREE.BoxGeometry(0.5, 0.16, 0.42),
+      new THREE.MeshStandardMaterial({ color: '#2b2b30', roughness: 0.5, metalness: 0.4 })
+    );
+    base.position.set(x + dx, y + 0.08, z);
+    const screen = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.34, 0.24),
+      new THREE.MeshStandardMaterial({
+        color: '#0d2b33',
+        emissive: new THREE.Color('#5fd0e0'),
+        emissiveIntensity: 0.9,
+        roughness: 0.3,
+      })
+    );
+    screen.position.set(x + dx, y + 0.36, z + 0.06);
+    screen.rotation.x = -0.35;
+    group.add(base, screen);
+  }
+}
+
+export function createOutlets(scene) {
+  const group = new THREE.Group();
+  group.name = 'outlets';
+  const colliders = [];
+  const hits = [];
+  const litMaterials = [];
+
+  for (const outlet of OUTLETS) {
+    const spot = outlet.spot; // set by street.js when the shop is built
+    if (!spot) continue;
+    const { x, w } = spot;
+    const zFront = FRONT_Z - 0.2;
+    const zBack = FRONT_Z - DEPTH;
+    const halfW = w / 2 - 0.25;
+
+    const g = new THREE.Group();
+    g.name = 'outlet-' + outlet.id;
+
+    // floor
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(w - 0.4, DEPTH),
+      new THREE.MeshStandardMaterial({ color: outlet.floor, roughness: 0.7 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(x, 0.02, (zFront + zBack) / 2);
+    floor.receiveShadow = true;
+    g.add(floor);
+
+    // ceiling with two lit panels
+    const ceiling = new THREE.Mesh(
+      new THREE.PlaneGeometry(w - 0.4, DEPTH),
+      new THREE.MeshStandardMaterial({ color: '#f4f1ea', roughness: 0.9, side: THREE.DoubleSide })
+    );
+    ceiling.rotation.x = Math.PI / 2;
+    ceiling.position.set(x, CEIL, (zFront + zBack) / 2);
+    g.add(ceiling);
+    for (const dx of [-1.4, 1.4]) {
+      const panel = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.6, 1.0),
+        new THREE.MeshStandardMaterial({
+          color: '#ffffff',
+          emissive: new THREE.Color('#fff4dc'),
+          emissiveIntensity: 1.1,
+        })
+      );
+      panel.rotation.x = Math.PI / 2;
+      panel.position.set(x + dx, CEIL - 0.03, (zFront + zBack) / 2 + 0.3);
+      litMaterials.push(panel.material);
+      g.add(panel);
+    }
+
+    // walls
+    const wallMat = new THREE.MeshStandardMaterial({ color: outlet.wall, roughness: 0.85 });
+    const back = new THREE.Mesh(new THREE.BoxGeometry(w - 0.4, CEIL, 0.12), wallMat);
+    back.position.set(x, CEIL / 2, zBack);
+    g.add(back);
+    for (const side of [-1, 1]) {
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(0.12, CEIL, DEPTH), wallMat);
+      wall.position.set(x + side * halfW, CEIL / 2, (zFront + zBack) / 2);
+      g.add(wall);
+    }
+    // brand accent band on the back wall
+    const band = new THREE.Mesh(
+      new THREE.PlaneGeometry(w - 0.5, 0.16),
+      new THREE.MeshStandardMaterial({ color: outlet.accent, roughness: 0.6 })
+    );
+    band.position.set(x, 2.02, zBack + 0.07);
+    g.add(band);
+
+    // menu board above the counter
+    const boardTex = boardTexture(outlet);
+    const boardMat = new THREE.MeshStandardMaterial({
+      map: boardTex,
+      emissive: new THREE.Color('#ffffff'),
+      emissiveMap: boardTex,
+      emissiveIntensity: 0.5,
+      roughness: 0.6,
+    });
+    litMaterials.push(boardMat);
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w - 1.2, 4.4), 1.8), boardMat);
+    board.position.set(x, 2.9, zBack + 0.09);
+    g.add(board);
+
+    // counter with tills and a tappable top
+    const counterMat = new THREE.MeshStandardMaterial({ color: outlet.counter, roughness: 0.55, metalness: 0.25 });
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(Math.min(w - 1.6, 3.6), 1.02, 0.7), counterMat);
+    counter.position.set(x, 0.51, zBack + 0.75);
+    counter.castShadow = true;
+    counter.receiveShadow = true;
+    counter.userData.outlet = outlet.id; // the whole counter is tappable
+    g.add(counter);
+    hits.push(counter);
+    const slab = new THREE.Mesh(
+      new THREE.BoxGeometry(Math.min(w - 1.5, 3.75), 0.08, 0.82),
+      new THREE.MeshStandardMaterial({ color: '#2f2b26', roughness: 0.4 })
+    );
+    slab.position.set(x, 1.06, zBack + 0.75);
+    slab.userData.outlet = outlet.id;
+    g.add(slab);
+    hits.push(slab);
+    tills(g, outlet, x, 1.1, zBack + 0.62);
+
+    // seating: three square tables with two chairs each
+    const tableMat = new THREE.MeshStandardMaterial({ color: '#efe9dd', roughness: 0.6 });
+    const seatMat = new THREE.MeshStandardMaterial({ color: outlet.accent, roughness: 0.7 });
+    const seatPositions = [
+      [-1.9, 0], [0, 0], [1.9, 0],
+    ];
+    for (const [dx, dz] of seatPositions) {
+      const tx = x + dx * 0.9;
+      const tz = zBack + 2.5 + dz;
+      const top = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.06, 0.8), tableMat);
+      top.position.set(tx, 0.74, tz);
+      top.castShadow = true;
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.72, 8), counterMat);
+      leg.position.set(tx, 0.37, tz);
+      g.add(top, leg);
+      for (const side of [-1, 1]) {
+        const chair = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.42), seatMat);
+        chair.position.set(tx + side * 0.62, 0.45, tz);
+        chair.castShadow = true;
+        const backRest = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.4, 0.42), seatMat);
+        backRest.position.set(tx + side * 0.82, 0.66, tz);
+        const legC = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.45, 6), counterMat);
+        legC.position.set(tx + side * 0.62, 0.22, tz);
+        g.add(chair, backRest, legC);
+      }
+      colliders.push({
+        minX: tx - 0.45, maxX: tx + 0.45,
+        minZ: tz - 0.45, maxZ: tz + 0.45,
+      });
+    }
+
+    // interior walls block the player
+    colliders.push({ minX: x - halfW - 0.1, maxX: x + halfW + 0.1, minZ: zBack - 0.15, maxZ: zBack + 0.05 });
+    colliders.push({ minX: x - halfW - 0.12, maxX: x - halfW, minZ: zBack, maxZ: zFront });
+    colliders.push({ minX: x + halfW, maxX: x + halfW + 0.12, minZ: zBack, maxZ: zFront });
+    // the counter itself
+    colliders.push({
+      minX: x - Math.min(w - 1.6, 3.6) / 2, maxX: x + Math.min(w - 1.6, 3.6) / 2,
+      minZ: zBack + 0.4, maxZ: zBack + 1.15,
+    });
+
+    group.add(g);
+  }
+
+  scene.add(group);
+  return { group, colliders, hits, litMaterials, frontZ: FRONT_Z, doorW: DOOR_W };
+}

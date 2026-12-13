@@ -6,6 +6,7 @@ import { createStreet } from './street.js';
 import { createSky } from './sky.js';
 import { createPool } from './pool.js';
 import { createKiosk } from './kiosk.js';
+import { createOutlets } from './outlets.js';
 import { HALL } from '../data/layout.js';
 
 /** Assemble the whole world and hand back what the rest of the app needs. */
@@ -21,6 +22,7 @@ export function buildWorld(scene) {
   const streetScene = createStreet(scene);
   const poolScene = createPool(scene);
   const kioskScene = createKiosk(scene);
+  const outletsScene = createOutlets(scene);
 
   // ground beyond the terrace (street side) so the camera never sees the void
   const street = new THREE.Mesh(
@@ -32,13 +34,14 @@ export function buildWorld(scene) {
   street.receiveShadow = true;
   scene.add(street);
 
-  const colliders = [...building.colliders, ...furniture.colliders, ...terrace.colliders, ...streetScene.colliders, ...poolScene.colliders, ...kioskScene.colliders];
+  const colliders = [...building.colliders, ...furniture.colliders, ...terrace.colliders, ...streetScene.colliders, ...poolScene.colliders, ...kioskScene.colliders, ...outletsScene.colliders];
   // outer boundary so the player cannot leave the map
+  // the walkable area now crosses the road to the outlets
   colliders.push(
-    { minX: -14, maxX: -13.4, minZ: -30, maxZ: 16 },
-    { minX: 13.4, maxX: 14, minZ: -30, maxZ: 16 },
-    { minX: -14, maxX: 14, minZ: -30.6, maxZ: -30 },
-    { minX: -14, maxX: 14, minZ: 14.9, maxZ: 15.5 }
+    { minX: -34, maxX: -33.4, minZ: -30, maxZ: 16 },
+    { minX: 33.4, maxX: 34, minZ: -30, maxZ: 16 },
+    { minX: -34, maxX: 34, minZ: -30.4, maxZ: -29.8 },
+    { minX: -34, maxX: 34, minZ: 14.9, maxZ: 15.5 }
   );
 
   const floor = building.group.getObjectByName('floor');
@@ -48,10 +51,10 @@ export function buildWorld(scene) {
     floor,
     sea: terrace.sea,
     pool: poolScene,
-    hits: [...furniture.hits, ...kioskScene.hits],
+    hits: [...furniture.hits, ...kioskScene.hits, ...outletsScene.hits],
     kiosk: kioskScene,
     colliders,
-    lampMaterials: [...building.lampMaterials, ...streetScene.litMaterials, ...kioskScene.litMaterials],
+    lampMaterials: [...building.lampMaterials, ...streetScene.litMaterials, ...kioskScene.litMaterials, ...outletsScene.litMaterials],
     tableLampMaterial: furniture.lampShadeMaterial,
     groups: { building: building.group, furniture: furniture.group, terrace: terrace.group, street: streetScene.group, pool: poolScene.group },
   };

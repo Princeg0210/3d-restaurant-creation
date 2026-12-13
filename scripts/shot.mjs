@@ -29,6 +29,8 @@ const SHOTS = {
   menuSheet:  { name: '26-menu-sheet', mood: 'sunset', view: [0.5, -6.0, Math.PI, -0.08], menu: true },
   menuCard:   { name: '27-menu-card', mood: 'sunset', view: [1.2, -4.4, Math.PI, -0.42] },
   kioskUI:    { name: '28-kiosk-ui', mood: 'sunset', view: [3.4, -13.6, Math.PI + 0.52, -0.02], kiosk: true },
+  outletInside: { name: '63-outlet-inside', mood: 'sunset', view: [-5.5, -23.4, 0, -0.02] },
+  outletInsideDay: { name: '64-outlet-inside-day', mood: 'day', view: [-5.5, -23.4, 0, -0.02] },
   poolTop:    { name: '21-pool-top', mood: 'day', freeCam: { pos: [10.3, 5.0, 11.8], rot: [-Math.PI / 2, 0, 0] } },
   booked:     { name: '12-booked-table', mood: 'sunset', view: [2.0, -3.0, -Math.PI / 2, -0.04] },
   bookedNight:{ name: '13-booked-table-night', mood: 'night', view: [3.0, -1.2, -Math.PI / 2.4, -0.04] },
