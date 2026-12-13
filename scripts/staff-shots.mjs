@@ -11,7 +11,7 @@ await p.waitForFunction('window.app && window.app.frames() > 3', { timeout: 9000
 await new Promise((r) => setTimeout(r, 1200));
 const outlets = [['mcd', -5.5], ['bk', 3.5], ['dom', 13.0]];
 const views = mode === 'close'
-  ? outlets.map(([k, x]) => [`183-${k}-staff-close`, [x + 0.85, 1.62, -25.55], [x, 1.18, -27.35]])
+  ? outlets.map(([k, x]) => [`183-${k}-staff-close`, [x + 0.22, 1.46, -26.30], [x, 1.30, -27.35]])
   : outlets.map(([k, x]) => [`184-${k}-staff-street`, [x, 1.62, -21.1], [x, 1.2, -27.35]]);
 for (const [name, pos, look] of views) {
   await p.evaluate((pos, look) => {
