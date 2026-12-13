@@ -88,8 +88,22 @@ export class Walker {
 
   move(dx, dz) {
     const p = this.position;
-    if (dx !== 0 && !this.collides(p.x + dx, p.z)) p.x += dx;
-    if (dz !== 0 && !this.collides(p.x, p.z + dz)) p.z += dz;
+    const freeX = dx !== 0 && !this.collides(p.x + dx, p.z);
+    const freeZ = dz !== 0 && !this.collides(p.x, p.z + dz);
+    if (freeX) p.x += dx;
+    if (freeZ) p.z += dz;
+    // wedged on a corner (a table, a kiosk, a door jamb): slide along it rather
+    // than stopping dead, so the player never has to fight the geometry
+    if (!freeX && !freeZ && (dx || dz)) {
+      const s = Math.min(0.1, Math.hypot(dx, dz) || 0.1);
+      for (const [ax, az] of [[s, 0], [-s, 0], [0, s], [0, -s]]) {
+        if (!this.collides(p.x + ax, p.z + az)) {
+          p.x += ax;
+          p.z += az;
+          break;
+        }
+      }
+    }
   }
 
   update(dt) {

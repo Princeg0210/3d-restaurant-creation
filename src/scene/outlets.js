@@ -242,8 +242,10 @@ export function createOutlets(scene) {
     // seating: three square tables with two chairs each
     const tableMat = new THREE.MeshStandardMaterial({ color: '#efe9dd', roughness: 0.6 });
     const seatMat = new THREE.MeshStandardMaterial({ color: outlet.accent, roughness: 0.7 });
+    // tables sit clear of the kiosk aisle, so the way from the door to the
+    // self-order screen is never pinched shut
     const seatPositions = [
-      [-1.9, 0], [0, 0], [1.9, 0],
+      [-1.0, 0], [0.55, 0], [2.1, 0],
     ];
     for (const [dx, dz] of seatPositions) {
       const tx = x + dx * 0.9;
