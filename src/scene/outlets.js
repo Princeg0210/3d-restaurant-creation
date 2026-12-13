@@ -67,10 +67,24 @@ function boardTexture(outlet) {
       ctx.font = `700 ${brand.size}px Inter, system-ui, sans-serif`;
       ctx.fillText(brand.text, M, HEAD / 2);
     }
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '500 17px Inter, system-ui, sans-serif';
+    // header label: sized down until it clears the logo on the left and the
+    // board's inner edge on the right, with a visible margin either side
+    const label = 'ORDER HERE';
+    const labelRight = innerR - 18;
+    const labelLeftLimit = logo ? M + 246 : M + 380;
+    let labelSize = 21;
     ctx.textAlign = 'right';
-    ctx.fillText('ORDER HERE · ALL PRICES IN ₹', innerR, HEAD / 2 + 1);
+    for (;;) {
+      ctx.font = `600 ${labelSize}px Inter, system-ui, sans-serif`;
+      if (ctx.measureText(label).width <= labelRight - labelLeftLimit || labelSize <= 12) break;
+      labelSize -= 1;
+    }
+    const labelW = ctx.measureText(label).width;
+    if (labelRight - labelW < labelLeftLimit - 1) {
+      console.warn(`[board] ${outlet.id}: header label overflows the inner rect`);
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(label, labelRight, HEAD / 2 + 1);
     ctx.textAlign = 'left';
 
     const items = outlet.menu.slice(0, 10);
