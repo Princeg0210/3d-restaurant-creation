@@ -14,7 +14,7 @@ const BODY_H = 0.94;
 const BODY_D = 0.14;
 const SCREEN_W = 0.46;
 const SCREEN_H = 0.62;
-const EYE_Y = 1.36; // centre of the body; the screen sits in its upper half
+const EYE_Y = 1.48; // centre of the body; the screen sits in its upper half
 
 function bannerTexture(outlet) {
   const c = document.createElement('canvas');
@@ -24,23 +24,26 @@ function bannerTexture(outlet) {
   ctx.fillStyle = outlet.accent2 || '#ffc72c';
   ctx.fillRect(0, 0, 256, 560);
   ctx.fillStyle = outlet.accent;
-  ctx.fillRect(0, 0, 256, 90);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '700 40px Inter, system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(outlet.name.split(' ')[0].slice(0, 10), 128, 46);
+  ctx.fillRect(0, 0, 256, 92);
 
-  // vertical ORDER HERE lettering, like the real banners
-  const letters = 'ORDER HERE'.split('');
-  ctx.fillStyle = '#1d1a16';
-  ctx.font = '700 44px Inter, system-ui, sans-serif';
-  letters.forEach((ch, i) => {
-    if (ch === ' ') return;
-    ctx.fillText(ch, 128, 140 + i * 46);
-  });
-  ctx.font = '600 22px Inter, system-ui, sans-serif';
-  ctx.fillText('SELF ORDER', 128, 528);
+  const fit = (text, y, maxW, size, weight = 800, colour = '#1d1a16') => {
+    let px = size;
+    for (; px > 12; px -= 2) {
+      ctx.font = `${weight} ${px}px Inter, system-ui, sans-serif`;
+      if (ctx.measureText(text).width <= maxW) break;
+    }
+    ctx.fillStyle = colour;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 128, y);
+  };
+
+  // brand strip at the top, then the sign read across the board
+  fit(outlet.name.split(' ')[0].slice(0, 10), 48, 220, 40, 800, '#ffffff');
+  fit('ORDER', 200, 216, 74);
+  fit('HERE', 288, 216, 74);
+  fit('SELF ORDER', 400, 208, 34, 700);
+  fit('TAP TO START', 448, 208, 26, 600, '#3a332a');
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -71,7 +74,7 @@ export function createOutletKiosk(outlet, { x, z, yaw = 0 }) {
   // head: white body, tipped back a few degrees
   const head = new THREE.Group();
   head.position.set(0, EYE_Y, 0);
-  head.rotation.x = -0.09;
+  head.rotation.x = -0.17; // tipped back so the whole screen, buttons included, is in view up close
   g.add(head);
 
   const body = new THREE.Mesh(new THREE.BoxGeometry(BODY_W, BODY_H, BODY_D), white);
@@ -104,7 +107,7 @@ export function createOutletKiosk(outlet, { x, z, yaw = 0 }) {
     // no bloom blow-out, so the menu stays readable at arm's length
     new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false })
   );
-  screen.position.set(0, 0.13, BODY_D / 2 + 0.004);
+  screen.position.set(0, 0.1, BODY_D / 2 + 0.004);
   screen.userData.kioskScreen = outlet.id;
   head.add(screen);
   hits.push(screen);
