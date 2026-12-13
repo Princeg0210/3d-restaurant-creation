@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OUTLETS } from '../data/outletMenus.js';
+import { createOutletKiosk } from './outletKiosk.js';
 
 /**
  * Walkable interiors for the three outlets on the road. Recognisable rather
@@ -135,6 +136,12 @@ export function createOutlets(scene) {
       litMaterials.push(panel.material);
       g.add(panel);
     }
+    // warm interior light so the room reads at sunset and night
+    for (const dx of [-1.2, 1.2]) {
+      const lamp = new THREE.PointLight('#fff0d2', 9, 9, 2);
+      lamp.position.set(x + dx, CEIL - 0.35, (zFront + zBack) / 2 + 0.6);
+      g.add(lamp);
+    }
 
     // walls
     const wallMat = new THREE.MeshStandardMaterial({ color: outlet.wall, roughness: 0.85 });
@@ -186,6 +193,12 @@ export function createOutlets(scene) {
     g.add(slab);
     hits.push(slab);
     tills(g, outlet, x, 1.1, zBack + 0.62);
+
+    // self-order kiosk beside the counter, facing the door
+    const kiosk = createOutletKiosk(outlet, { x: x - halfW + 0.95, z: zBack + 1.85, yaw: 0.22 });
+    g.add(kiosk.group);
+    hits.push(...kiosk.hits);
+    colliders.push(...kiosk.colliders);
 
     // seating: three square tables with two chairs each
     const tableMat = new THREE.MeshStandardMaterial({ color: '#efe9dd', roughness: 0.6 });

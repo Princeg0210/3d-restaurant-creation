@@ -65,6 +65,7 @@ export class Picker {
     if (!hit) return null;
     if (hit.object.userData.kiosk) return { kiosk: true };
     if (hit.object.userData.menu) return { menu: true };
+    if (hit.object.userData.outletKiosk) return { outletKiosk: hit.object.userData.outletKiosk };
     if (hit.object.userData.outlet) return { outlet: hit.object.userData.outlet };
     const id = hit.object.userData.tableId;
     if (!id) return null;
@@ -77,13 +78,16 @@ export class Picker {
   handleClick(e) {
     this.setPointer(e);
     const hit = this.raycastTable();
-    window.__lastHit = hit ? (hit.outlet ? 'outlet:' + hit.outlet : hit.kiosk ? 'kiosk' : hit.menu ? 'menu' : 'table:' + hit.table.id) : null;
     if (hit && hit.kiosk) {
       if (this.onKiosk) this.onKiosk();
       return;
     }
     if (hit && hit.menu) {
       if (this.onMenu) this.onMenu();
+      return;
+    }
+    if (hit && hit.outletKiosk) {
+      if (this.onOutlet) this.onOutlet(hit.outletKiosk);
       return;
     }
     if (hit && hit.outlet) {
@@ -108,7 +112,7 @@ export class Picker {
     this.hoverTimer = 0;
     const hit = this.raycastTable();
     const key = hit
-      ? (hit.kiosk ? 'kiosk' : hit.menu ? 'menu' : hit.outlet ? 'outlet-' + hit.outlet : hit.table.id + ':' + (hit.seat || 0))
+      ? (hit.kiosk ? 'kiosk' : hit.menu ? 'menu' : hit.outletKiosk ? 'outlet-kiosk-' + hit.outletKiosk : hit.outlet ? 'outlet-' + hit.outlet : hit.table.id + ':' + (hit.seat || 0))
       : null;
     if (key !== this.hovered) {
       this.hovered = key;
@@ -129,6 +133,11 @@ export class Picker {
     }
     if (hit.menu) {
       this.tooltip.innerHTML = '<strong>Menu</strong><span>Tap the card to read the full menu</span>';
+      this.tooltip.classList.add('visible');
+      return;
+    }
+    if (hit.outletKiosk) {
+      this.tooltip.innerHTML = '<strong>Self-order kiosk</strong><span>Tap to order from this outlet</span>';
       this.tooltip.classList.add('visible');
       return;
     }

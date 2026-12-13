@@ -74,7 +74,56 @@ const totals = await page.evaluate(() => {
   const el = [...document.querySelectorAll('.order-backdrop')].find((e) => e.classList.contains('visible'));
   return { count: el.querySelector('.order-count').textContent, total: el.querySelector('.order-total').textContent };
 });
+// the in-outlet kiosk is a hit target too, and opens the same ordering flow
+await page.evaluate(() => {
+  const el = [...document.querySelectorAll('.order-backdrop')].find((e) => e.classList.contains('visible'));
+  const close = el && el.querySelector('.order-close');
+  if (close) close.click();
+});
+await new Promise((r) => setTimeout(r, 300));
+await page.evaluate(() => { window.app.view(-6.4, -24.5, 0.94, 0.0); window.app.renderOnce(); });
+const kioskPt = await page.evaluate(() => {
+  const app = window.app;
+  const all = app.world.hits.filter((h) => h.userData.outletKiosk === 'mcdonalds');
+  const mesh = all[0];
+  if (!mesh) return null;
+  const e = mesh.matrixWorld.elements;
+  const cam = app.camera, m = cam.matrixWorldInverse.elements, p = cam.projectionMatrix.elements;
+  const x = e[12], y = e[13], z = e[14];
+  const vx = m[0]*x + m[4]*y + m[8]*z + m[12];
+  const vy = m[1]*x + m[5]*y + m[9]*z + m[13];
+  const vz = m[2]*x + m[6]*y + m[10]*z + m[14];
+  const cx = p[0]*vx + p[4]*vy + p[8]*vz + p[12];
+  const cy = p[1]*vx + p[5]*vy + p[9]*vz + p[13];
+  const cw = p[3]*vx + p[7]*vy + p[11]*vz + p[15];
+  if (cw <= 0) return null;
+  return { x: (cx/cw*0.5+0.5)*innerWidth, y: (-cy/cw*0.5+0.5)*innerHeight };
+});
+check('kiosk screen is a hit target', !!kioskPt, JSON.stringify(kioskPt));
+if (kioskPt) {
+  await page.mouse.click(kioskPt.x, kioskPt.y);
+  await new Promise((r) => setTimeout(r, 400));
+  const kioskPanel = await page.evaluate(() => {
+    const el = [...document.querySelectorAll('.order-backdrop')].find((e) => e.classList.contains('visible'));
+    return { open: !!el, title: el ? el.querySelector('.order-head h2').textContent : '', items: el ? el.querySelectorAll('.order-row').length : 0 };
+  });
+  check('tapping the kiosk opens that outlet menu', kioskPanel.open && /McDonald/.test(kioskPanel.title) && kioskPanel.items >= 8, JSON.stringify(kioskPanel));
+  await page.screenshot({ path: '/downloads/shots/67-kiosk-order.png' });
+  await page.evaluate(() => {
+    const el = [...document.querySelectorAll('.order-backdrop')].find((e) => e.classList.contains('visible'));
+    const row = [...el.querySelectorAll('.order-row')].find((r) => r.dataset.name === 'Maharaja Mac');
+    row.querySelector('.order-plus').click();
+  });
+  await new Promise((r) => setTimeout(r, 200));
+  const kioskTotal = await page.evaluate(() => {
+    const el = [...document.querySelectorAll('.order-backdrop')].find((e) => e.classList.contains('visible'));
+    return el.querySelector('.order-total').textContent;
+  });
+  check('kiosk cart totals that outlet item', /219/.test(kioskTotal), kioskTotal);
+}
+
 // 2*65 + 119 = 249, GST 12, total 261
+
 check('outlet totals are right', /3 items/.test(totals.count) && /261/.test(totals.total), JSON.stringify(totals));
 await page.screenshot({ path: '/downloads/shots/61-outlet-order.png' });
 
