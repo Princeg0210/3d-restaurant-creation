@@ -613,9 +613,22 @@ export function createStreet(scene) {
     colliders.push({ minX: x - 0.55, maxX: x + 0.55, minZ: HALL.minZ - 3.15, maxZ: HALL.minZ - 2.05 });
   }
 
-  // ---- parked cars along the kerb: procedural low-poly bodies with a bonnet,
-  // cabin, glazing, lamps and four wheels sitting on the tarmac. Three shapes
-  // (hatch, saloon, SUV) and mixed colours, so the row does not look cloned.
+  // ---- parked cars along the kerb: low-poly bodies with a tapered bonnet and
+  // tail, a sloped cabin narrower than the body, dark wheel arches, glazing and
+  // four wheels on the tarmac. Three shapes, mixed colours.
+  const taperBox = (w, h, d, topX, topZ, shiftX = 0) => {
+    const g = new THREE.BoxGeometry(w, h, d, 1, 1, 1);
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      if (pos.getY(i) > 0) {
+        pos.setX(i, pos.getX(i) * topX + shiftX);
+        pos.setZ(i, pos.getZ(i) * topZ);
+      }
+    }
+    g.computeVertexNormals();
+    return g;
+  };
+
   const CARS = [
     { x: -19.5, type: 'saloon', colour: '#8d3b34' },
     { x: -13.5, type: 'hatch', colour: '#d8d3c6' },
@@ -625,39 +638,58 @@ export function createStreet(scene) {
     { x: 21.0, type: 'suv', colour: '#5a4a63' },
   ];
   const SHAPE = {
-    hatch: { len: 3.7, bodyH: 0.5, bodyY: 0.62, cabLen: 1.9, cabH: 0.58, cabY: 1.14, cabOff: -0.15 },
-    saloon: { len: 4.35, bodyH: 0.52, bodyY: 0.64, cabLen: 2.05, cabH: 0.56, cabY: 1.17, cabOff: -0.25 },
-    suv: { len: 4.4, bodyH: 0.62, bodyY: 0.72, cabLen: 2.5, cabH: 0.66, cabY: 1.36, cabOff: -0.2 },
+    hatch: { len: 3.7, bodyH: 0.52, bodyY: 0.66, cabLen: 1.95, cabH: 0.6, cabY: 1.2, cabOff: -0.05, track: 0.78 },
+    saloon: { len: 4.35, bodyH: 0.54, bodyY: 0.68, cabLen: 2.15, cabH: 0.58, cabY: 1.23, cabOff: -0.28, track: 0.8 },
+    suv: { len: 4.4, bodyH: 0.64, bodyY: 0.76, cabLen: 2.6, cabH: 0.68, cabY: 1.42, cabOff: -0.2, track: 0.82 },
   };
-  const carBodies = [];
-  const carCabins = [];
-  const carGlass = [];
-  const carWheels = [];
-  const carLamps = [];
-  for (const c of CARS) {
-    const sh = SHAPE[c.type];
-    const z = FAR_PAVE_Z + 2.0;
-    const col = new THREE.Color(c.colour);
-    carBodies.push({ x: c.x, y: sh.bodyY, z, sx: sh.len, sy: sh.bodyH, sz: 1.8, colour: col });
-    carCabins.push({ x: c.x + sh.cabOff, y: sh.cabY, z, sx: sh.cabLen, sy: sh.cabH, sz: 1.64, colour: col.clone().multiplyScalar(0.92) });
-    carGlass.push({ x: c.x + sh.cabOff, y: sh.cabY + 0.02, z, sx: sh.cabLen - 0.22, sy: sh.cabH - 0.16, sz: 1.68, colour: new THREE.Color('#26333c') });
-    for (const dx of [-sh.len / 2 + 0.75, sh.len / 2 - 0.85]) {
-      for (const dz of [-0.84, 0.84]) carWheels.push({ x: c.x + dx, y: 0.32, z: z + dz });
-    }
-    for (const dz of [-0.58, 0.58]) {
-      carLamps.push({ x: c.x + sh.len / 2 - 0.03, y: sh.bodyY + 0.08, z: z + dz, sx: 0.1, sy: 0.16, sz: 0.3, colour: new THREE.Color('#fff4d2') });
-      carLamps.push({ x: c.x - sh.len / 2 + 0.03, y: sh.bodyY + 0.08, z: z + dz, sx: 0.1, sy: 0.14, sz: 0.26, colour: new THREE.Color('#8f1f18') });
-    }
-  }
-  const carBodyMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.42, metalness: 0.35 });
-  group.add(instanced(new THREE.BoxGeometry(1, 1, 1), carBodyMat, carBodies));
-  group.add(instanced(new THREE.BoxGeometry(1, 1, 1), carBodyMat, carCabins));
-  const carGlassMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.16, metalness: 0.55 });
-  group.add(instanced(new THREE.BoxGeometry(1, 1, 1), carGlassMat, carGlass, { shadow: false }));
+
+  const carBodyMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.4, metalness: 0.35 });
+  const carGlassMat = new THREE.MeshStandardMaterial({ color: '#26333c', roughness: 0.14, metalness: 0.5 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: '#2a2a2c', roughness: 0.7 });
   const tyreMat = new THREE.MeshStandardMaterial({ color: '#211f1d', roughness: 0.95 });
-  group.add(instanced(new THREE.CylinderGeometry(0.32, 0.32, 0.24, 12).rotateX(Math.PI / 2), tyreMat, carWheels));
-  const lampMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.35, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.25 });
-  group.add(instanced(new THREE.BoxGeometry(1, 1, 1), lampMat, carLamps, { shadow: false }));
+  const hubMat = new THREE.MeshStandardMaterial({ color: '#b9bcc0', roughness: 0.35, metalness: 0.7 });
+  const headMat = new THREE.MeshStandardMaterial({ color: '#fff6dc', roughness: 0.3, emissive: new THREE.Color('#fff3d0'), emissiveIntensity: 0.3 });
+  const tailMat = new THREE.MeshStandardMaterial({ color: '#8f1f18', roughness: 0.4, emissive: new THREE.Color('#5c0f0b'), emissiveIntensity: 0.35 });
+
+  const wheelGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.22, 12).rotateX(Math.PI / 2);
+  const hubGeo = new THREE.CylinderGeometry(0.15, 0.15, 0.24, 10).rotateX(Math.PI / 2);
+
+  for (const [type, sh] of Object.entries(SHAPE)) {
+    const z = FAR_PAVE_Z + 2.0;
+    const bodies = [];
+    const cabins = [];
+    const glass = [];
+    const arches = [];
+    const wheels = [];
+    const hubs = [];
+    const heads = [];
+    const tails = [];
+    for (const c of CARS.filter((k) => k.type === type)) {
+      const col = new THREE.Color(c.colour);
+      bodies.push({ x: c.x, y: sh.bodyY, z, sx: 1, sy: 1, sz: 1, colour: col });
+      cabins.push({ x: c.x + sh.cabOff, y: sh.cabY, z, sx: 1, sy: 1, sz: 1, colour: col.clone().multiplyScalar(0.95) });
+      glass.push({ x: c.x + sh.cabOff - 0.02, y: sh.cabY + 0.03, z, sx: 1, sy: 1, sz: 1, colour: new THREE.Color('#26333c') });
+      for (const dx of [-sh.len / 2 + 0.78, sh.len / 2 - 0.9]) {
+        for (const dz of [-sh.track, sh.track]) {
+          wheels.push({ x: c.x + dx, y: 0.32, z: z + dz });
+          hubs.push({ x: c.x + dx, y: 0.32, z: z + dz + (dz > 0 ? 0.02 : -0.02) });
+          arches.push({ x: c.x + dx, y: 0.5, z: z + dz * 1.09, sx: 0.98, sy: 0.3, sz: 0.06 });
+        }
+      }
+      for (const dz of [-0.58, 0.58]) {
+        heads.push({ x: c.x + sh.len / 2 - 0.02, y: sh.bodyY + 0.06, z: z + dz, sx: 0.08, sy: 0.16, sz: 0.32 });
+        tails.push({ x: c.x - sh.len / 2 + 0.02, y: sh.bodyY + 0.06, z: z + dz, sx: 0.08, sy: 0.14, sz: 0.28 });
+      }
+    }
+    group.add(instanced(taperBox(sh.len, sh.bodyH, 1.8, 0.94, 0.93, -0.04), carBodyMat, bodies));
+    group.add(instanced(taperBox(sh.cabLen, sh.cabH, 1.56, 0.58, 0.88, -0.12), carBodyMat, cabins));
+    group.add(instanced(taperBox(sh.cabLen - 0.2, sh.cabH - 0.14, 1.6, 0.62, 0.9, -0.1), carGlassMat, glass, { shadow: false }));
+    group.add(instanced(new THREE.BoxGeometry(1, 1, 1), trimMat, arches, { shadow: false }));
+    group.add(instanced(wheelGeo, tyreMat, wheels));
+    group.add(instanced(hubGeo, hubMat, hubs, { shadow: false }));
+    group.add(instanced(new THREE.BoxGeometry(1, 1, 1), headMat, heads, { shadow: false }));
+    group.add(instanced(new THREE.BoxGeometry(1, 1, 1), tailMat, tails, { shadow: false }));
+  }
 
   // ---- beach umbrellas on the sand side
   const poleMat = new THREE.MeshStandardMaterial({ color: '#d8d2c4', roughness: 0.8 });
