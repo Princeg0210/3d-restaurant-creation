@@ -334,7 +334,7 @@ export function createStreet(scene) {
         wall.castShadow = true;
         group.add(wall);
       }
-      const backMass = new THREE.Mesh(new THREE.BoxGeometry(s.w, s.h, 2.4), bodyMat);
+      const backMass = new THREE.Mesh(new THREE.BoxGeometry(s.w - 0.4, s.h, 2.4), bodyMat);
       backMass.position.set(s.x, s.h / 2, SHOP_FRONT_Z - 5.8);
       backMass.castShadow = true;
       group.add(backMass);
@@ -460,7 +460,7 @@ export function createStreet(scene) {
         new THREE.BoxGeometry(fasciaW, fasciaH, 0.16),
         new THREE.MeshStandardMaterial({ color: { mcdonalds: '#c8102e', burgerking: '#f5ebdc', dominos: '#0b6bb2' }[s.brand] || '#2b2723', roughness: 0.7 })
       );
-      box.position.set(s.x, fasciaY, SHOP_FRONT_Z + 0.07);
+      box.position.set(s.x, fasciaY, SHOP_FRONT_Z + 0.13);
       box.castShadow = true;
       group.add(box);
       const counter = new THREE.Mesh(

@@ -88,7 +88,7 @@ export function createOutletKiosk(outlet, { x, z, yaw = 0 }) {
     new THREE.BoxGeometry(BODY_W + 0.01, BODY_H + 0.01, BODY_D * 0.6),
     new THREE.MeshStandardMaterial({ color: '#e8e6e1', roughness: 0.5 })
   );
-  lip.position.z = -0.01;
+  lip.position.z = -0.035;
   head.add(lip);
 
   const topEdge = new THREE.Mesh(new THREE.BoxGeometry(BODY_W, 0.035, BODY_D + 0.03), dark);

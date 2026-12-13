@@ -183,12 +183,16 @@ export function createOutlets(scene) {
 
     // walls
     const wallMat = new THREE.MeshStandardMaterial({ color: outlet.wall, roughness: 0.85 });
-    const back = new THREE.Mesh(new THREE.BoxGeometry(w - 0.4, CEIL, 0.12), wallMat);
-    back.position.set(x, CEIL / 2, zBack);
+    // the room's own walls sit clear of the building shell: the street shell
+    // is 0.3 m thick with its inner face at +/-halfW, so these are inset from
+    // it and kept short of its back mass, leaving no shared or near-shared
+    // plane for the two surfaces to fight over
+    const back = new THREE.Mesh(new THREE.BoxGeometry(w - 1.0, CEIL, 0.12), wallMat);
+    back.position.set(x, CEIL / 2, zBack + 0.1);
     g.add(back);
     for (const side of [-1, 1]) {
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(0.12, CEIL, DEPTH), wallMat);
-      wall.position.set(x + side * halfW, CEIL / 2, (zFront + zBack) / 2);
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(0.12, CEIL, DEPTH - 0.16), wallMat);
+      wall.position.set(x + side * (halfW - 0.14), CEIL / 2, (zFront + zBack) / 2);
       g.add(wall);
     }
     // brand accent band on the back wall
@@ -196,7 +200,7 @@ export function createOutlets(scene) {
       new THREE.PlaneGeometry(w - 0.5, 0.16),
       new THREE.MeshStandardMaterial({ color: outlet.accent, roughness: 0.6 })
     );
-    band.position.set(x, 2.02, zBack + 0.07);
+    band.position.set(x, 2.02, zBack + 0.18);
     g.add(band);
 
     // menu board above the counter
@@ -210,7 +214,7 @@ export function createOutlets(scene) {
     });
     litMaterials.push(boardMat);
     const board = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w - 1.2, 4.4), 1.8), boardMat);
-    board.position.set(x, 2.9, zBack + 0.09);
+    board.position.set(x, 2.9, zBack + 0.2);
     g.add(board);
 
     // counter with tills and a tappable top
