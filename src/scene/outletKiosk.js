@@ -14,7 +14,7 @@ const BODY_H = 0.94;
 const BODY_D = 0.14;
 const SCREEN_W = 0.46;
 const SCREEN_H = 0.62;
-const EYE_Y = 1.48; // centre of the body; the screen sits in its upper half
+const EYE_Y = 1.14; // body centre: screen top lands near 1.5 m, human scale
 
 function bannerTexture(outlet) {
   const c = document.createElement('canvas');
@@ -169,7 +169,7 @@ export function createOutletKiosk(outlet, { x, z, yaw = 0 }) {
   // about a metre back and sees the whole screen, bottom button included
   colliders.push({
     minX: x - 0.32, maxX: x + 0.32,
-    minZ: z - 0.26, maxZ: z + 0.62,
+    minZ: z - 0.26, maxZ: z + 0.95,
   });
 
   return { group: g, hits, colliders, screen: ui };
