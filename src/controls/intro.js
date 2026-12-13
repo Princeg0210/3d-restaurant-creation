@@ -16,8 +16,8 @@ const KEYFRAMES = [
   { pos: [1.5, 2.05, -16.2], yaw: Math.PI - 0.06, pitch: 0.07 },
   { pos: [0.6, 1.82, -12.8], yaw: Math.PI, pitch: 0.05 },
   { pos: [0.1, 1.70, -10.4], yaw: Math.PI, pitch: 0.02 },
-  { pos: [0.0, 1.66, -9.2], yaw: Math.PI, pitch: 0.0 },
-  { pos: [0.0, 1.62, -8.4], yaw: Math.PI, pitch: -0.01 },
+  { pos: [0.0, 1.68, -11.4], yaw: Math.PI, pitch: 0.0 },
+  { pos: [0.0, 1.66, -10.3], yaw: Math.PI, pitch: -0.01 },
 ];
 
 const smoothstep = (t) => t * t * (3 - 2 * t);
@@ -138,7 +138,12 @@ export class Intro {
 
     const end = KEYFRAMES[KEYFRAMES.length - 1];
     this.walker.enabled = true;
-    this.walker.teleport(end.pos[0], end.pos[2], end.yaw, end.pitch);
+    // never hand over on top of a collider: if the stop point is inside one
+    // (a door leaf, a threshold, street furniture) step back out to clear ground
+    let endX = end.pos[0];
+    let endZ = end.pos[2];
+    for (let i = 0; i < 32 && this.walker.collides(endX, endZ); i++) endZ -= 0.25;
+    this.walker.teleport(endX, endZ, end.yaw, end.pitch);
 
     if (this.overlay) {
       this.overlay.classList.add('hidden');
