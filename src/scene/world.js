@@ -7,6 +7,7 @@ import { createSky } from './sky.js';
 import { createPool } from './pool.js';
 import { createKiosk } from './kiosk.js';
 import { createOutlets } from './outlets.js';
+import { createDoors } from './doors.js';
 import { HALL } from '../data/layout.js';
 
 /** Assemble the whole world and hand back what the rest of the app needs. */
@@ -23,6 +24,7 @@ export function buildWorld(scene) {
   const poolScene = createPool(scene);
   const kioskScene = createKiosk(scene);
   const outletsScene = createOutlets(scene);
+  const doorScene = createDoors(scene);
 
   // ground beyond the terrace (street side) so the camera never sees the void
   const street = new THREE.Mesh(
@@ -53,9 +55,10 @@ export function buildWorld(scene) {
     pool: poolScene,
     hits: [...furniture.hits, ...kioskScene.hits, ...outletsScene.hits],
     kiosk: kioskScene,
+    doors: doorScene,
     colliders,
     lampMaterials: [...building.lampMaterials, ...streetScene.litMaterials, ...kioskScene.litMaterials, ...outletsScene.litMaterials],
     tableLampMaterial: furniture.lampShadeMaterial,
-    groups: { building: building.group, furniture: furniture.group, terrace: terrace.group, street: streetScene.group, pool: poolScene.group },
+    groups: { building: building.group, furniture: furniture.group, terrace: terrace.group, street: streetScene.group, pool: poolScene.group, doors: doorScene.group },
   };
 }

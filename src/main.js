@@ -158,6 +158,7 @@ function loop() {
   const t = clock.elapsedTime;
   if (intro.active) intro.update(dt);
   walker.update(dt);
+  world.doors.update(dt, walker.position);
   moods.update(dt, walker.position);
   picker.update(dt);
   animateSea(world, t);
@@ -190,6 +191,7 @@ window.app = {
   tick: (dt = 1 / 60) => {
     if (intro.active) intro.update(dt);
     walker.update(dt);
+    world.doors.update(dt, walker.position);
     moods.update(dt, walker.position);
     picker.update(dt);
     animatePool(world.pool, dt);
