@@ -447,6 +447,7 @@ export function createStreet(scene) {
     sill.position.set(s.x, 0.28, SHOP_FRONT_Z + 0.12);
     group.add(head, sill);
     for (let i = -1; i <= 1; i++) {
+      if (i === 0 && s.brand) continue; // no mullion across the doorway
       const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.1, 0.1), frameMat);
       mullion.position.set(s.x + i * ((s.w - 1.4) / 3), 1.35, SHOP_FRONT_Z + 0.12);
       group.add(mullion);

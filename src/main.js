@@ -236,6 +236,9 @@ window.app = {
       d: +h.distance.toFixed(2),
       z: +h.point.z.toFixed(2),
       name: h.object.name || h.object.type,
+      geo: h.object.geometry?.type,
+      dims: h.object.geometry?.parameters ? JSON.stringify(h.object.geometry.parameters) : '',
+      world: [+h.object.getWorldPosition(new THREE.Vector3()).x.toFixed(2), +h.object.getWorldPosition(new THREE.Vector3()).y.toFixed(2), +h.object.getWorldPosition(new THREE.Vector3()).z.toFixed(2)],
       transparent: !!h.object.material?.transparent,
       opacity: h.object.material?.opacity ?? 1,
     }));

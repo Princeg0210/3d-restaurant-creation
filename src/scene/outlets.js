@@ -138,7 +138,7 @@ export function createOutlets(scene) {
     }
     // warm interior light so the room reads at sunset and night
     for (const dx of [-1.2, 1.2]) {
-      const lamp = new THREE.PointLight('#fff0d2', 9, 9, 2);
+      const lamp = new THREE.PointLight('#fff1d6', 16, 12, 2);
       lamp.position.set(x + dx, CEIL - 0.35, (zFront + zBack) / 2 + 0.6);
       g.add(lamp);
     }

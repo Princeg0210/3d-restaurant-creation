@@ -134,6 +134,7 @@ export function createDoors(scene) {
       height: 2.04,
       hinge: -1,
       sign: 1, // free edge swings toward the shop interior (-z)
+      openAngle: 1.62, // parks just short of square, so it hugs the inside wall
       tint: '#d8e6ea',
       frame: '#2f2a24',
     });
