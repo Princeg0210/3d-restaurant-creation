@@ -352,9 +352,11 @@ export function createStreet(scene) {
     if (s.brand) {
       const outlet = outletById(s.brand);
       if (outlet) outlet.spot = { x: s.x, w: s.w };
-      // leave a doorway in the middle so the player can walk in
-      colliders.push({ minX: s.x - s.w / 2, maxX: s.x - 0.95, minZ: SHOP_FRONT_Z - 7, maxZ: SHOP_FRONT_Z });
-      colliders.push({ minX: s.x + 0.95, maxX: s.x + s.w / 2, minZ: SHOP_FRONT_Z - 7, maxZ: SHOP_FRONT_Z });
+      // only the facade either side of the doorway blocks here: the branded
+      // shop interior stays walkable, with its own wall, counter, kiosk and
+      // table colliders coming from outlets.js
+      colliders.push({ minX: s.x - s.w / 2, maxX: s.x - 0.95, minZ: SHOP_FRONT_Z - 0.35, maxZ: SHOP_FRONT_Z + 0.15 });
+      colliders.push({ minX: s.x + 0.95, maxX: s.x + s.w / 2, minZ: SHOP_FRONT_Z - 0.35, maxZ: SHOP_FRONT_Z + 0.15 });
     } else {
       colliders.push({
         minX: s.x - s.w / 2, maxX: s.x + s.w / 2,
