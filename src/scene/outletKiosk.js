@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { KioskScreen } from '../ui/kioskScreen.js';
 
 /**
  * Self-order kiosk inside an outlet, modelled on the real machines: a portrait
@@ -8,80 +9,12 @@ import * as THREE from 'three';
  * own menu and is the hit target that opens that outlet's ordering flow.
  */
 
-const BODY_W = 0.46;
-const BODY_H = 0.80;
-const BODY_D = 0.13;
-const SCREEN_W = 0.38;
-const SCREEN_H = 0.50;
-const EYE_Y = 1.30; // centre of the body; the screen sits in its upper half
-
-function screenTexture(outlet) {
-  const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 672;
-  const ctx = c.getContext('2d');
-
-  ctx.fillStyle = '#fbfaf7';
-  ctx.fillRect(0, 0, 512, 728);
-
-  // brand header
-  ctx.fillStyle = outlet.accent;
-  ctx.fillRect(0, 0, 512, 96);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '700 40px Inter, system-ui, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(outlet.name.slice(0, 18), 28, 50);
-
-  // "order here" line
-  ctx.fillStyle = '#1d1a16';
-  ctx.font = '700 34px Inter, system-ui, sans-serif';
-  ctx.fillText('Order here', 28, 148);
-  ctx.fillStyle = '#6f6659';
-  ctx.font = '500 20px Inter, system-ui, sans-serif';
-  ctx.fillText('Tap an item to add it', 28, 186);
-
-  // a few of this outlet's items with prices
-  const items = outlet.menu.slice(0, 4);
-  items.forEach((item, i) => {
-    const y = 226 + i * 88;
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(24, y, 464, 76);
-    ctx.strokeStyle = '#e6e0d4';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(24, y, 464, 76);
-    ctx.fillStyle = item.veg ? '#1c8a3c' : '#b3202a';
-    ctx.fillRect(44, y + 18, 14, 14);
-    ctx.fillRect(47, y + 21, 8, 8);
-    ctx.fillStyle = '#1d1a16';
-    ctx.font = '600 24px Inter, system-ui, sans-serif';
-    ctx.fillText(item.title.slice(0, 22), 72, y + 30);
-    ctx.fillStyle = '#6f6659';
-    ctx.font = '500 17px Inter, system-ui, sans-serif';
-    ctx.fillText(item.note.slice(0, 34), 72, y + 56);
-    ctx.fillStyle = '#1d1a16';
-    ctx.font = '700 24px Inter, system-ui, sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText('₹' + item.price, 468, y + 40);
-    ctx.textAlign = 'left';
-  });
-
-  // start button
-  ctx.fillStyle = outlet.accent2 || outlet.accent;
-  const by = 596;
-  ctx.beginPath();
-  ctx.roundRect(24, by, 464, 68, 34);
-  ctx.fill();
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '700 30px Inter, system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('Start order', 256, by + 36);
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
-}
+const BODY_W = 0.56;
+const BODY_H = 0.94;
+const BODY_D = 0.14;
+const SCREEN_W = 0.46;
+const SCREEN_H = 0.62;
+const EYE_Y = 1.36; // centre of the body; the screen sits in its upper half
 
 function bannerTexture(outlet) {
   const c = document.createElement('canvas');
@@ -143,7 +76,7 @@ export function createOutletKiosk(outlet, { x, z, yaw = 0 }) {
 
   const body = new THREE.Mesh(new THREE.BoxGeometry(BODY_W, BODY_H, BODY_D), white);
   body.castShadow = true;
-  body.userData.outletKiosk = outlet.id;
+  body.userData.kioskScreen = outlet.id;
   head.add(body);
   hits.push(body);
 
@@ -160,19 +93,19 @@ export function createOutletKiosk(outlet, { x, z, yaw = 0 }) {
   head.add(topEdge);
 
   // the screen itself
-  const screenTex = screenTexture(outlet);
+  const ui = new KioskScreen(outlet);
+  const screenTex = new THREE.CanvasTexture(ui.canvas);
+  screenTex.colorSpace = THREE.SRGBColorSpace;
+  screenTex.anisotropy = 8;
+  ui.texture = screenTex;
   const screen = new THREE.Mesh(
     new THREE.PlaneGeometry(SCREEN_W, SCREEN_H),
-    new THREE.MeshStandardMaterial({
-      map: screenTex,
-      emissive: new THREE.Color('#ffffff'),
-      emissiveMap: screenTex,
-      emissiveIntensity: 0.75,
-      roughness: 0.35,
-    })
+    // a lit screen shows its own colours: basic material, no tone mapping and
+    // no bloom blow-out, so the menu stays readable at arm's length
+    new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false })
   );
-  screen.position.set(0, 0.11, BODY_D / 2 + 0.004);
-  screen.userData.outletKiosk = outlet.id;
+  screen.position.set(0, 0.13, BODY_D / 2 + 0.004);
+  screen.userData.kioskScreen = outlet.id;
   head.add(screen);
   hits.push(screen);
 
@@ -234,5 +167,5 @@ export function createOutletKiosk(outlet, { x, z, yaw = 0 }) {
     minZ: z - 0.26, maxZ: z + 0.26,
   });
 
-  return { group: g, hits, colliders };
+  return { group: g, hits, colliders, screen: ui };
 }

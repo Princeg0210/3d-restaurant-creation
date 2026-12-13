@@ -7,7 +7,7 @@ import { inr } from '../data/tables.js';
  * selects a table or chair; clicking the floor walks there.
  */
 export class Picker {
-  constructor({ camera, dom, hits, walker, floor, sea, onSelect, onKiosk, onMenu, onOutlet, tooltipEl }) {
+  constructor({ camera, dom, hits, walker, floor, sea, onSelect, onKiosk, onMenu, onOutlet, onKioskScreen, tooltipEl }) {
     this.camera = camera;
     this.dom = dom;
     this.hits = hits;
@@ -18,6 +18,7 @@ export class Picker {
     this.onKiosk = onKiosk;
     this.onMenu = onMenu;
     this.onOutlet = onOutlet;
+    this.onKioskScreen = onKioskScreen;
     this.tooltip = tooltipEl;
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
@@ -65,7 +66,7 @@ export class Picker {
     if (!hit) return null;
     if (hit.object.userData.kiosk) return { kiosk: true };
     if (hit.object.userData.menu) return { menu: true };
-    if (hit.object.userData.outletKiosk) return { outletKiosk: hit.object.userData.outletKiosk };
+    if (hit.object.userData.kioskScreen) return { kioskScreen: hit.object.userData.kioskScreen, uv: hit.uv || null };
     if (hit.object.userData.outlet) return { outlet: hit.object.userData.outlet };
     const id = hit.object.userData.tableId;
     if (!id) return null;
@@ -86,8 +87,8 @@ export class Picker {
       if (this.onMenu) this.onMenu();
       return;
     }
-    if (hit && hit.outletKiosk) {
-      if (this.onOutlet) this.onOutlet(hit.outletKiosk);
+    if (hit && hit.kioskScreen) {
+      if (this.onKioskScreen) this.onKioskScreen(hit.kioskScreen, hit.uv);
       return;
     }
     if (hit && hit.outlet) {
@@ -112,7 +113,7 @@ export class Picker {
     this.hoverTimer = 0;
     const hit = this.raycastTable();
     const key = hit
-      ? (hit.kiosk ? 'kiosk' : hit.menu ? 'menu' : hit.outletKiosk ? 'outlet-kiosk-' + hit.outletKiosk : hit.outlet ? 'outlet-' + hit.outlet : hit.table.id + ':' + (hit.seat || 0))
+      ? (hit.kiosk ? 'kiosk' : hit.menu ? 'menu' : hit.kioskScreen ? 'kiosk-screen-' + hit.kioskScreen : hit.outlet ? 'outlet-' + hit.outlet : hit.table.id + ':' + (hit.seat || 0))
       : null;
     if (key !== this.hovered) {
       this.hovered = key;
@@ -136,8 +137,8 @@ export class Picker {
       this.tooltip.classList.add('visible');
       return;
     }
-    if (hit.outletKiosk) {
-      this.tooltip.innerHTML = '<strong>Self-order kiosk</strong><span>Tap to order from this outlet</span>';
+    if (hit.kioskScreen) {
+      this.tooltip.innerHTML = '<strong>Self-order kiosk</strong><span>Tap the screen to order here</span>';
       this.tooltip.classList.add('visible');
       return;
     }

@@ -91,6 +91,12 @@ const picker = new Picker({
   onKiosk: () => kioskUI.open(),
   onMenu: () => menu.open(),
   onOutlet: (id) => outletOrder.open(id),
+  onKioskScreen: (id, uv) => {
+    const ui = world.kioskScreens.get(id);
+    if (!ui) return;
+    if (uv) ui.tap(uv.x, uv.y);
+    else if (ui.state === 'home') ui.start();
+  },
 });
 
 function selectTable(table, seat = null) {
@@ -222,6 +228,7 @@ window.app = {
   world,
   renderer,
   scene,
+  kioskScreen: (id) => world.kioskScreens.get(id),
   // test hook: cast a ray through the scene and report what it meets
   raycast: (ox, oy, oz, dx, dy, dz) => {
     const rc = new THREE.Raycaster(

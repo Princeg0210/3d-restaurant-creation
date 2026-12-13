@@ -17,6 +17,23 @@ const DEPTH = 4.6;
 const CEIL = 3.3;
 const DOOR_W = 1.8;
 
+/** Shrink a line of text until it fits, then trim with an ellipsis if it still will not. */
+function fitText(ctx, text, maxW, maxSize, minSize, weight = '600') {
+  let size = maxSize;
+  const font = (px) => `${weight} ${px}px Inter, system-ui, sans-serif`;
+  ctx.font = font(size);
+  while (size > minSize && ctx.measureText(text).width > maxW) {
+    size -= 1;
+    ctx.font = font(size);
+  }
+  let out = text;
+  if (ctx.measureText(out).width > maxW) {
+    while (out.length > 1 && ctx.measureText(out + '…').width > maxW) out = out.slice(0, -1);
+    out = out + '…';
+  }
+  return { text: out, size };
+}
+
 function boardTexture(outlet) {
   const c = document.createElement('canvas');
   c.width = 1024;
@@ -27,40 +44,60 @@ function boardTexture(outlet) {
   ctx.fillStyle = outlet.accent;
   ctx.fillRect(0, 0, 1024, 74);
   ctx.fillStyle = '#ffffff';
-  ctx.font = '700 44px Inter, system-ui, sans-serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText(outlet.name, 32, 39);
-  ctx.font = '500 20px Inter, system-ui, sans-serif';
+  const brand = fitText(ctx, outlet.name, 420, 44, 28, '700');
+  ctx.font = `700 ${brand.size}px Inter, system-ui, sans-serif`;
+  ctx.fillText(brand.text, 34, 39);
+  ctx.font = '500 19px Inter, system-ui, sans-serif';
   ctx.textAlign = 'right';
-  ctx.fillText('ORDER HERE · ALL PRICES IN ₹', 992, 40);
+  ctx.fillText('ORDER HERE · ALL PRICES IN ₹', 990, 40);
+  ctx.textAlign = 'left';
 
   const items = outlet.menu.slice(0, 10);
-  const cols = 2;
-  const rows = Math.ceil(items.length / cols);
-  const colW = 470;
-  const rowH = (420 - 96) / rows;
+  const rows = Math.ceil(items.length / 2);
+  const M = 34; // outer margin
+  const GUT = 44; // gutter between the two columns
+  const colW = (1024 - M * 2 - GUT) / 2;
+  const top = 104;
+  const rowH = (420 - top - 16) / rows;
+
   items.forEach((item, i) => {
     const col = Math.floor(i / rows);
     const row = i % rows;
-    const x = 32 + col * (colW + 26);
-    const y = 100 + row * rowH;
+    const x = M + col * (colW + GUT);
+    const y = top + row * rowH;
+
+    // veg / non-veg mark
     ctx.fillStyle = item.veg ? '#3f9d52' : '#d94a32';
-    ctx.fillRect(x, y + 8, 12, 12);
+    ctx.fillRect(x, y + 9, 12, 12);
+
+    // price on the right of the column, measured so the title can shrink to fit
+    const priceText = '₹' + item.price;
+    ctx.font = '700 21px Inter, system-ui, sans-serif';
+    const priceW = ctx.measureText(priceText).width;
+    const titleMax = colW - 22 - priceW - 20;
+
+    const title = fitText(ctx, item.title, titleMax, 22, 14, '600');
     ctx.fillStyle = '#f6efe1';
-    ctx.font = '600 24px Inter, system-ui, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(item.title, x + 24, y + 16);
+    ctx.font = `600 ${title.size}px Inter, system-ui, sans-serif`;
+    ctx.fillText(title.text, x + 22, y + 18);
+
+    const note = fitText(ctx, item.note, colW - 22, 16, 11, '400');
     ctx.fillStyle = '#b9ae9c';
-    ctx.font = '400 17px Inter, system-ui, sans-serif';
-    ctx.fillText(item.note, x + 24, y + 42);
+    ctx.font = `400 ${note.size}px Inter, system-ui, sans-serif`;
+    ctx.fillText(note.text, x + 22, y + 40);
+
     ctx.fillStyle = outlet.accent2;
-    ctx.font = '700 24px Inter, system-ui, sans-serif';
+    ctx.font = '700 21px Inter, system-ui, sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText('₹' + item.price, x + colW, y + 22);
+    ctx.fillText(priceText, x + colW, y + 20);
+    ctx.textAlign = 'left';
   });
+
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
   return t;
 }
 
@@ -91,6 +128,7 @@ export function createOutlets(scene) {
   group.name = 'outlets';
   const colliders = [];
   const hits = [];
+  const kioskScreens = new Map();
   const litMaterials = [];
 
   for (const outlet of OUTLETS) {
@@ -199,6 +237,7 @@ export function createOutlets(scene) {
     g.add(kiosk.group);
     hits.push(...kiosk.hits);
     colliders.push(...kiosk.colliders);
+    kioskScreens.set(outlet.id, kiosk.screen);
 
     // seating: three square tables with two chairs each
     const tableMat = new THREE.MeshStandardMaterial({ color: '#efe9dd', roughness: 0.6 });
@@ -245,5 +284,5 @@ export function createOutlets(scene) {
   }
 
   scene.add(group);
-  return { group, colliders, hits, litMaterials, frontZ: FRONT_Z, doorW: DOOR_W };
+  return { group, colliders, hits, litMaterials, frontZ: FRONT_Z, doorW: DOOR_W, kioskScreens };
 }

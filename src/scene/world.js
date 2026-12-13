@@ -56,6 +56,7 @@ export function buildWorld(scene) {
     hits: [...furniture.hits, ...kioskScene.hits, ...outletsScene.hits],
     kiosk: kioskScene,
     doors: doorScene,
+    kioskScreens: outletsScene.kioskScreens,
     colliders,
     lampMaterials: [...building.lampMaterials, ...streetScene.litMaterials, ...kioskScene.litMaterials, ...outletsScene.litMaterials],
     tableLampMaterial: furniture.lampShadeMaterial,
