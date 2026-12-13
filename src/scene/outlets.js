@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OUTLETS } from '../data/outletMenus.js';
 import { loadBrandLogo, drawLogoContained } from '../data/brandLogos.js';
 import { createOutletKiosk } from './outletKiosk.js';
+import { createReceptionist } from './staff.js';
 
 /**
  * Walkable interiors for the three outlets on the road. Recognisable rather
@@ -176,6 +177,7 @@ export function createOutlets(scene) {
   const colliders = [];
   const hits = [];
   const kioskScreens = new Map();
+  const staff = [];
   const litMaterials = [];
 
   for (const outlet of OUTLETS) {
@@ -286,6 +288,13 @@ export function createOutlets(scene) {
     hits.push(slab);
     tills(g, outlet, x, 1.1, zBack + 0.62);
 
+    // receptionist behind the till, facing the customer side. Decorative only:
+    // no hit target, no collider, and it stands in the staff aisle the player
+    // cannot reach anyway.
+    const receptionist = createReceptionist(outlet.id, { x, z: zBack + 0.25, yaw: 0 });
+    g.add(receptionist.group);
+    staff.push(receptionist);
+
     // self-order kiosk beside the counter, facing the door
     const kiosk = createOutletKiosk(outlet, { x: x - halfW + 1.25, z: zBack + 1.85, yaw: 0.22 });
     g.add(kiosk.group);
@@ -340,5 +349,5 @@ export function createOutlets(scene) {
   }
 
   scene.add(group);
-  return { group, colliders, hits, litMaterials, frontZ: FRONT_Z, doorW: DOOR_W, kioskScreens };
+  return { group, colliders, hits, litMaterials, frontZ: FRONT_Z, doorW: DOOR_W, kioskScreens, staff };
 }

@@ -165,6 +165,7 @@ function loop() {
   if (intro.active) intro.update(dt);
   walker.update(dt);
   world.doors.update(dt, walker.position);
+  world.staff.forEach((s) => s.update(dt));
   moods.update(dt, walker.position);
   picker.update(dt);
   animateSea(world, t);
@@ -198,6 +199,7 @@ window.app = {
     if (intro.active) intro.update(dt);
     walker.update(dt);
     world.doors.update(dt, walker.position);
+    world.staff.forEach((s) => s.update(dt));
     moods.update(dt, walker.position);
     picker.update(dt);
     animatePool(world.pool, dt);
