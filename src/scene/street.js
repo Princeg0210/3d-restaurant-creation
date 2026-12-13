@@ -372,7 +372,7 @@ export function createStreet(scene) {
         roughness: 0.05,
         metalness: 0.1,
         transparent: true,
-        opacity: 0.08,
+        opacity: 0.04,
         emissive: new THREE.Color('#ffe9c4'),
         emissiveIntensity: 0.02,
         side: THREE.DoubleSide,
