@@ -5,18 +5,19 @@ import * as THREE from 'three';
  *
  * The page opens on the street: the camera stands across the road looking at
  * the entrance board, and scrolling (or swiping up, or pressing the enter
- * button) walks the camera along a keyframed path up the promenade, under the
- * canopy and into the dining hall. When the path completes the first-person
- * walker takes over at the same spot, so nothing jumps.
+ * button) walks the camera along a keyframed path up the promenade to the
+ * canopy, stopping on the pavement at the door. When the path completes the
+ * first-person walker takes over at the same spot, so nothing jumps - and the
+ * shops across the road stay reachable without walking through the hall.
  */
 
 const KEYFRAMES = [
   { pos: [2.4, 2.45, -20.4], yaw: Math.PI - 0.12, pitch: 0.11 },
   { pos: [1.5, 2.05, -16.2], yaw: Math.PI - 0.06, pitch: 0.07 },
   { pos: [0.6, 1.82, -12.8], yaw: Math.PI, pitch: 0.05 },
-  { pos: [0.1, 1.70, -10.0], yaw: Math.PI, pitch: 0.02 },
-  { pos: [0.0, 1.64, -7.7], yaw: Math.PI, pitch: -0.01 },
-  { pos: [0.0, 1.62, -6.0], yaw: Math.PI, pitch: -0.04 },
+  { pos: [0.1, 1.70, -10.4], yaw: Math.PI, pitch: 0.02 },
+  { pos: [0.0, 1.66, -9.2], yaw: Math.PI, pitch: 0.0 },
+  { pos: [0.0, 1.62, -8.4], yaw: Math.PI, pitch: -0.01 },
 ];
 
 const smoothstep = (t) => t * t * (3 - 2 * t);
