@@ -443,9 +443,20 @@ export function createStreet(scene) {
     const frameMat = new THREE.MeshStandardMaterial({ color: '#2f2a24', roughness: 0.75 });
     const head = new THREE.Mesh(new THREE.BoxGeometry(s.w - 1.2, 0.18, 0.12), frameMat);
     head.position.set(s.x, 2.45, SHOP_FRONT_Z + 0.12);
-    const sill = new THREE.Mesh(new THREE.BoxGeometry(s.w - 1.2, 0.16, 0.14), frameMat);
-    sill.position.set(s.x, 0.28, SHOP_FRONT_Z + 0.12);
-    group.add(head, sill);
+    group.add(head);
+    if (s.brand) {
+      // sill only under the fixed panes: the doorway stays clear floor to lintel
+      const sillW = (s.w - 1.2 - 1.9) / 2;
+      for (const side of [-1, 1]) {
+        const sill = new THREE.Mesh(new THREE.BoxGeometry(sillW, 0.16, 0.14), frameMat);
+        sill.position.set(s.x + side * (0.95 + sillW / 2), 0.28, SHOP_FRONT_Z + 0.12);
+        group.add(sill);
+      }
+    } else {
+      const sill = new THREE.Mesh(new THREE.BoxGeometry(s.w - 1.2, 0.16, 0.14), frameMat);
+      sill.position.set(s.x, 0.28, SHOP_FRONT_Z + 0.12);
+      group.add(sill);
+    }
     for (let i = -1; i <= 1; i++) {
       if (i === 0 && s.brand) continue; // no mullion across the doorway
       const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.1, 0.1), frameMat);
